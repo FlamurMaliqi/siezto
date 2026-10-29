@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Creator links for hotels</title>
+    <style>
+      :root {
+        --sp-measure: 72ch;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 56px 32px 120px;
+      }
+      @media (max-width: 640px) {
+        main {
+          padding: 32px 16px 80px;
+        }
+      }
+      .kicker {
+        font-family: var(--sp-font-mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sp-muted);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-size: clamp(2.1rem, 5vw, 3.2rem);
+        line-height: 1.04;
+        letter-spacing: -0.025em;
+        font-weight: 650;
+        margin: 0 0 18px;
+      }
+      .lede {
+        font-size: 1.15rem;
+        line-height: 1.5;
+        max-width: 64ch;
+        margin: 0 0 14px;
+      }
+      .meta {
+        font-size: 0.85rem;
+        color: var(--sp-muted);
+      }
+      p,
+      li {
+        max-width: var(--sp-measure);
+      }
+      section {
+        margin-top: 72px;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        font-size: 1.55rem;
+        letter-spacing: -0.012em;
+        margin: 0 0 10px;
+      }
+      h2 .n {
+        font-family: var(--sp-font-mono);
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--sp-muted);
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 36px 0 8px;
+      }
+      sup.refs {
+        font-size: 0.66em;
+        line-height: 0;
+        margin-left: 1px;
+      }
+      sup.refs a {
+        color: var(--sp-muted);
+        text-decoration: none;
+      }
+      sup.refs a:hover {
+        color: var(--sp-text);
+        text-decoration: underline;
+      }
+      .muted {
+        color: var(--sp-muted);
+      }
+
+      /* The short version */
+      .short {
+        list-style: none;
+        padding: 0;
+        margin: 26px 0 0;
+        display: grid;
+        gap: 16px;
+        counter-reset: s;
+      }
+      .short li {
+        counter-increment: s;
+        display: grid;
+        grid-template-columns: 2.4rem 1fr;
+        max-width: 80ch;
+        line-height: 1.55;
+      }
+      .short li::before {
+        content: counter(s, decimal-leading-zero);
+        font-family: var(--sp-font-mono);
+        font-size: 0.8rem;
+        color: var(--sp-muted);
+        padding-top: 4px;
+      }
+
+      /* Landscape lanes */
+      .lanes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 26px;
+      }
+      @media (max-width: 920px) {
+        .lanes {
+          grid-template-columns: 1fr;
+        }
+      }
+      .lane {
+        background: var(--sp-surface);
+        border: 1px solid var(--sp-border);
+        border-top: 4px solid var(--c);
+        border-radius: var(--sp-radius);
+        padding: 18px 18px 6px;
+      }
+      .lane h3 {
+        margin: 0 0 6px;
+        font-size: 1.02rem;
+      }
+      .lane .note {
+        font-size: 0.86rem;
+        color: var(--sp-muted);
+        margin: 0 0 12px;
+        line-height: 1.45;
+      }
+      .player {
+        border-top: 1px solid var(--sp-border);
+        padding: 11px 0;
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      .player b {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .gapbox {
+        border: 1.5px dashed var(--sp-text);
+        border-radius: var(--sp-radius);
+        padding: 14px;
+        margin: 10px 0 14px;
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      .gapbox b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .strip {
+        margin-top: 16px;
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+        padding: 14px 18px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      .strip p {
+        margin: 0;
+        max-width: none;
+      }
+      .strip p + p {
+        margin-top: 8px;
+      }
+
+      /* Flow */
+      .flow {
+        list-style: none;
+        padding: 0;
+        margin: 26px 0 10px;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        counter-reset: f;
+      }
+      .flow li {
+        counter-increment: f;
+        position: relative;
+        background: var(--sp-surface);
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+        padding: 14px;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        max-width: none;
+      }
+      .flow li::before {
+        content: counter(f);
+        display: grid;
+        place-items: center;
+        width: 1.55rem;
+        height: 1.55rem;
+        border-radius: 50%;
+        background: var(--sp-text);
+        color: var(--sp-bg);
+        font-family: var(--sp-font-mono);
+        font-size: 0.75rem;
+        margin-bottom: 10px;
+      }
+      .flow li:not(:last-child)::after {
+        content: "→";
+        position: absolute;
+        right: -12px;
+        top: 22px;
+        color: var(--sp-muted);
+        font-size: 0.9rem;
+      }
+      .flow li b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      @media (max-width: 920px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .flow li:not(:last-child)::after {
+          content: "↓";
+          right: auto;
+          left: 22px;
+          top: auto;
+          bottom: -17px;
+        }
+      }
+
+      .callout {
+        border-left: 3px solid var(--sp-text);
+        padding: 4px 0 4px 18px;
+        margin: 26px 0;
+        max-width: var(--sp-measure);
+        line-height: 1.55;
+      }
+      .callout p {
+        margin: 0;
+      }
+      .callout p + p {
+        margin-top: 8px;
+      }
+
+      /* Tables */
+      .tw {
+        overflow-x: auto;
+        margin: 18px 0 8px;
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.86rem;
+        line-height: 1.4;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--sp-border);
+      }
+      thead th {
+        background: var(--sp-surface);
+        color: var(--sp-muted);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      tbody tr:last-child td,
+      tbody tr:last-child th {
+        border-bottom: 0;
+      }
+      tbody th {
+        font-size: inherit;
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--sp-text);
+        white-space: nowrap;
+      }
+      td.nd {
+        color: var(--sp-muted);
+      }
+      td.num {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      tr.group th {
+        background: var(--sp-surface);
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--sp-muted);
+      }
+      .lvl {
+        white-space: nowrap;
+      }
+      .lvl::before {
+        content: "";
+        display: inline-block;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--c);
+        margin-right: 7px;
+      }
+      .l-auto {
+        --c: var(--sp-chart-1);
+      }
+      .l-vendor {
+        --c: var(--sp-chart-2);
+      }
+      .l-code {
+        --c: var(--sp-chart-3);
+      }
+      .tnote {
+        font-size: 0.8rem;
+        color: var(--sp-muted);
+        max-width: 100ch;
+      }
+
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+      }
+      @media (max-width: 920px) {
+        .two {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+      }
+      ul.plain {
+        padding-left: 1.1rem;
+        line-height: 1.55;
+      }
+      ul.plain li + li {
+        margin-top: 8px;
+      }
+      ol.qs {
+        line-height: 1.55;
+        padding-left: 1.4rem;
+      }
+      ol.qs li + li {
+        margin-top: 8px;
+      }
+
+      /* Sources */
+      ol.sources {
+        columns: 2 420px;
+        column-gap: 36px;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        color: var(--sp-muted);
+        padding-left: 1.9rem;
+        margin-top: 18px;
+      }
+      ol.sources li {
+        break-inside: avoid;
+        margin-bottom: 6px;
+        max-width: none;
+        overflow-wrap: anywhere;
+      }
+      ol.sources li:target {
+        color: var(--sp-text);
+        background: var(--sp-surface);
+      }
+      ol.sources a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body class="auto">
+    <main>
+      <p class="kicker">Research · 29 October 2026</p>
+      <h1>Creator links for hotels</h1>
+      <p class="lede">
+        Who already pays creators for hotel bookings, where the gap is, and how to track bookings on any
+        hotel's own booking page without building one integration per system.
+      </p>
+      <p class="meta">
+        Desk research in five parallel passes, with the claims that drive decisions checked again by hand.
+        Vendor numbers are the vendors' own claims. "(unverified)" means it could not be confirmed. How to track
+        the bookings in practice:
+        <a href="https://app.superset.sh/page/tracking-creator-bookings-g62lgq">Tracking creator bookings</a>.
+      </p>
+
+      <section id="short">
+        <h2><span class="n">00</span>The short version</h2>
+        <ol class="short">
+          <li>
+            <span><b>Creators already earn from hotel bookings, but almost always through an OTA.</b>
+              Expedia, Agoda, Trip.com and TikTok Go pay creators about 4–7% of the booking, while the hotel pays
+              the OTA around 15–18% for the same guest.<sup class="refs"><a href="#s3">3</a>, <a href="#s8">8</a>,
+                <a href="#s10">10</a>, <a href="#s13">13</a>, <a href="#s55">55</a></sup></span>
+          </li>
+          <li>
+            <span><b>Nobody does this at scale for independent hotels' own booking pages.</b> The closest: Hoteliate
+              has the same pitch but names only two connected systems. Wink plugs into 11 channel managers, but creator
+              bookings happen on Wink's own booking page, not the hotel's website. ShopMy does it, but only for big
+              chains and a few luxury hotels.<sup class="refs"><a href="#s26">26</a>, <a href="#s101">101</a>,
+                <a href="#s16">16</a></sup></span>
+          </li>
+          <li>
+            <span><b>You don't need to connect to every system.</b> A creator code works on 22 of the 24 booking
+              engines checked, and 15 can fill it in from the link. One small script adds automatic tracking on
+              roughly 4 in 10 hotels. Two companies already track bookings across many engines this way: The
+              Guestbook lists 72 supported engines, Flip.to "dozens".<sup class="refs"><a href="#s32">32</a>,
+                <a href="#s33">33</a></sup></span>
+          </li>
+          <li>
+            <span><b>Pay creators only after the guest has stayed.</b> The hotel approves a monthly list, and
+              anything it doesn't dispute is approved automatically. Expedia and Accor also pay their affiliates only
+              after the stay.<sup class="refs"><a href="#s5">5</a>, <a href="#s54">54</a></sup></span>
+          </li>
+          <li>
+            <span><b>The rules now help in Europe.</b> Since November 2024 Booking.com may not stop EU hotels from
+              selling cheaper on their own site, so creator-only prices are allowed. In the UK and US, offer a perk
+              (breakfast, an upgrade) instead of a lower price.<sup class="refs"><a href="#s66">66</a>,
+                <a href="#s69">69</a></sup></span>
+          </li>
+        </ol>
+      </section>
+
+      <section id="players">
+        <h2><span class="n">01</span>Who is already doing this</h2>
+        <p>
+          Sorted by where the booking ends up. That decides how much the creator can earn and whether the hotel
+          gets a direct guest.
+        </p>
+
+        <div class="lanes">
+          <div class="lane" style="--c: var(--sp-chart-3)">
+            <h3>Ends at an OTA</h3>
+            <p class="note">Creators earn about 4–7%. The hotel pays the OTA about 15–18%.</p>
+            <div class="player">
+              <b>Stay22</b>
+              The biggest creator travel tool. Raised $122M in Feb 2026, 5,500+ creators, over $1B booked in 2025.
+              Sends guests to Booking.com, Expedia and other OTAs. No hotel-direct product
+              found.<sup class="refs"><a href="#s1">1</a>, <a href="#s2">2</a></sup>
+            </div>
+            <div class="player">
+              <b>Expedia Travel Creator Program</b>
+              Up to 4%. Counts a booking only within 7 days, on the same device. Pays after the
+              stay.<sup class="refs"><a href="#s3">3</a>, <a href="#s4">4</a>, <a href="#s5">5</a></sup>
+            </div>
+            <div class="player">
+              <b>Booking.com</b>
+              Dropped thousands of affiliates in May 2025; new partners now join through the CJ network. Counts only
+              bookings in the same visit.<sup class="refs"><a href="#s6">6</a>, <a href="#s7">7</a>,
+                <a href="#s14">14</a></sup>
+            </div>
+            <div class="player">
+              <b>Agoda Ambassador</b>
+              Since Oct 2025. Tracks by promo code. 4%, capped at $10 a booking.<sup class="refs"><a href="#s8">8</a></sup>
+            </div>
+            <div class="player">
+              <b>Trip.com</b>
+              Up to 7%. 12,000+ creators in its community, mostly in Asia.<sup class="refs"><a href="#s9">9</a>,
+                <a href="#s10">10</a></sup>
+            </div>
+            <div class="player">
+              <b>TikTok Go</b>
+              Book hotels inside TikTok (US since May 2026). Bookings go to Booking.com, Expedia or Trip.com; hotels
+              can't connect their own booking engine. Creators earn about 5%.<sup class="refs"><a href="#s11">11</a>,
+                <a href="#s12">12</a>, <a href="#s13">13</a></sup>
+            </div>
+            <div class="player">
+              <b>Also</b>
+              Travelpayouts (network), Mindtrip (merged with Thatch, 6%), Google's AI Mode hotel booking (OTAs and
+              big chains only). Airbnb closed its open affiliate program in 2021.<sup class="refs"><a href="#s14">14</a>,
+                <a href="#s15">15</a>, <a href="#s79">79</a>, <a href="#s78">78</a></sup>
+            </div>
+          </div>
+
+          <div class="lane" style="--c: var(--sp-chart-2)">
+            <h3>Ends at the hotel, but only for some hotels</h3>
+            <p class="note">Real direct bookings, but only for big chains, a few luxury hotels, or hotels that switch systems.</p>
+            <div class="player">
+              <b>ShopMy</b>
+              Creators link to Marriott, Hyatt and Hilton through those chains' affiliate programs, and to selected
+              boutique hotels at 5–15% with up to 180 days to count a booking.<sup class="refs"><a href="#s16">16</a></sup>
+            </div>
+            <div class="player">
+              <b>Hotel chains' own programs</b>
+              Hilton (Awin, 4%, 30 days), Marriott (Partnerize, 7 days), Radisson (Awin, 4–7%), plus Accor, IHG,
+              Wyndham and Choice. Built for big brands.<sup class="refs"><a href="#s19">19</a>, <a href="#s20">20</a>,
+                <a href="#s21">21</a>, <a href="#s22">22</a></sup>
+            </div>
+            <div class="player">
+              <b>Fora</b>
+              Creators become travel agents. Hotels pay 5–12% commission and the agent keeps 70–90% of it. Valued at
+              $1B in July 2026.<sup class="refs"><a href="#s17">17</a>, <a href="#s18">18</a></sup>
+            </div>
+            <div class="player">
+              <b>Clock PMS+</b>
+              Influencer codes and reports built into its own booking engine. Doesn't calculate or pay
+              commission.<sup class="refs"><a href="#s24">24</a></sup>
+            </div>
+          </div>
+
+          <div class="lane" style="--c: var(--sp-chart-1)">
+            <h3>Ends at any hotel, without switching systems</h3>
+            <p class="note">What you want to build.</p>
+            <div class="player">
+              <b>Wink</b>
+              Plugs into the hotel's existing channel manager as an extra sales channel (11 named, including
+              SiteMinder, Cloudbeds, D-EDGE and Channex). Creator bookings happen on Wink's own booking page and land
+              in the hotel's system. 10% to the creator, about 15% total cost to the hotel. The closest
+              competitor.<sup class="refs"><a href="#s23">23</a>, <a href="#s101">101</a></sup>
+            </div>
+            <div class="player">
+              <b>Hoteliate</b>
+              Same pitch: hotels set a commission per creator or code, links and widgets, payout after the stay, no
+              monthly fee. Names only two connected systems (Simple Booking, Optima). Traction unknown; its
+              testimonials can't be checked.<sup class="refs"><a href="#s26">26</a></sup>
+            </div>
+            <div class="player">
+              <b>Flowence</b>
+              Hotel creator campaigns. Mentions a "5% booking commission" but doesn't say how it
+              tracks.<sup class="refs"><a href="#s27">27</a></sup>
+            </div>
+            <div class="gapbox">
+              <b>The gap</b>
+              Tracks bookings on the hotel's own website, pays only after the stay, pays creators wherever they
+              live, and is used at scale. Nobody offers all four; Wink comes closest but takes bookings on its own
+              page.
+            </div>
+          </div>
+        </div>
+
+        <div class="strip">
+          <p>
+            <b>No booking tracking at all: free-stay marketplaces.</b> easyInfluencer.travel (€29 a month, says
+            400+ hotels), Influence4You, Hotel Collab, Collabstr, Influee, Radisson's Creator Hub (600+ creators,
+            hosted stays). nooon tracks bookings only on its higher plans and pays no commission. This market is
+            crowded and cheap.<sup class="refs"><a href="#s29">29</a>, <a href="#s30">30</a>, <a href="#s31">31</a>,
+              <a href="#s28">28</a></sup>
+          </p>
+          <p>
+            <b>Watch:</b> Cloudbeds already charges hotels commission on direct bookings its marketing service brings
+            in, so booking engines could build this themselves. Stay22, with $122M of new money, could add
+            hotel-direct links.<sup class="refs"><a href="#s25">25</a>, <a href="#s2">2</a></sup>
+          </p>
+        </div>
+      </section>
+
+      <section id="gap">
+        <h2><span class="n">02</span>Why both sides would switch</h2>
+        <div class="two">
+          <div>
+            <h3>Creators</h3>
+            <p>
+              Hotels can pay 8–12% and still save money compared with an OTA. OTA programs pay about 4% and count a
+              booking only briefly: the same visit at Booking.com, 7 days on one device at
+              Expedia.<sup class="refs"><a href="#s14">14</a>, <a href="#s4">4</a></sup> A code that counts for 90
+              days or more would stand out.
+            </p>
+            <p>
+              Creators also have reasons to distrust OTA programs: Booking.com's 2025 cuts, Airbnb's 2021 shutdown,
+              Agoda's $10 cap.<sup class="refs"><a href="#s6">6</a>, <a href="#s78">78</a>, <a href="#s8">8</a></sup>
+            </p>
+          </div>
+          <div>
+            <h3>Hotels</h3>
+            <p>
+              Free stays for content can't be measured today. Paying only for real stays makes creator marketing
+              measurable.
+            </p>
+            <p>
+              Direct guests are also worth more: the average booking is $516 on hotel websites against $312 on OTAs,
+              and direct guests cancel half as often (10.6% against
+              21.8%).<sup class="refs"><a href="#s50">50</a>, <a href="#s59">59</a></sup>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tracking">
+        <h2><span class="n">03</span>Tracking without integrating everything</h2>
+        <p>
+          Don't connect to systems. Connect to the things every hotel already has: a promo code box, a slot for a
+          tracking script, and its list of bookings. Then keep a small recipe per booking engine: what its links
+          look like, where the code goes, what its thank-you page shows. One recipe serves every hotel on that
+          engine.
+        </p>
+        <p>
+          Google Hotels uses the same idea: one link template per booking engine, filled in on every click.
+          trivago adds a reference to each link, and the booking engine reports bookings back against
+          it.<sup class="refs"><a href="#s45">45</a>, <a href="#s46">46</a></sup> The Guestbook (72 engines)
+          and Flip.to (one script that recognises dozens of engines, with a fallback for the rest) prove it works
+          for outside tools too.<sup class="refs"><a href="#s32">32</a>, <a href="#s33">33</a></sup>
+        </p>
+
+        <ol class="flow" aria-label="How a creator booking is tracked">
+          <li>
+            <b>Creator shares a link and a code</b>
+            For example <code>go.example/anna/alma</code> and the code <code>ANNA</code>.
+          </li>
+          <li>
+            <b>The link opens the hotel's own booking page</b>
+            We count the click and pass the dates and the code into the hotel's booking engine.
+          </li>
+          <li>
+            <b>The guest books</b>
+            The code unlocks a perk or the normal price, so the guest keeps it. It is saved on the reservation.
+          </li>
+          <li>
+            <b>We hear about the booking</b>
+            From our script on the thank-you page, from the hotel system's API where there is one, or from a
+            monthly list.
+          </li>
+          <li>
+            <b>After checkout, money moves</b>
+            The hotel confirms the list (auto-approved after 14 days). We charge the hotel and pay the creator.
+          </li>
+        </ol>
+
+        <div class="callout">
+          <p>
+            <b>Why the code matters most.</b> Safari deletes cookies set by scripts after 7
+            days.<sup class="refs"><a href="#s48">48</a></sup> Instagram and TikTok open links in their own
+            browser.<sup class="refs"><a href="#s49">49</a></sup> Guests switch from phone to laptop, and many EU
+            visitors refuse tracking. A code that gets the guest a perk survives all of that, because the guest
+            wants to use it.
+          </p>
+        </div>
+
+        <h3>How it looks for the hotel</h3>
+        <p>
+          The hotel types in its website. We find its booking engine from the Book button and show setup steps for
+          that engine: create the code (with screenshots for that engine), paste the script if the engine allows it,
+          make a test booking. It feels like a native integration, but on our side it's just the recipe for that
+          engine.
+        </p>
+
+        <h3>Three levels, depending on the booking engine</h3>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Level</th>
+                <th>What the hotel does</th>
+                <th>Booking engines</th>
+                <th>Rough share of hotels</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="lvl l-auto">Automatic</span></td>
+                <td>Creates the codes and pastes one script or Google Tag Manager template, the way affiliate networks like Awin already ship theirs. Bookings show up on their own.<sup class="refs"><a href="#s47">47</a></sup></td>
+                <td>Cloudbeds, Mews, SynXis, D-EDGE, WebHotelier, Profitroom, Guestline, RoomRaccoon, Net Affinity; rentals: Lodgify</td>
+                <td class="num">~40%</td>
+              </tr>
+              <tr>
+                <td><span class="lvl l-vendor">Through the vendor</span></td>
+                <td>Codes now. The script needs the vendor's approval or install. SiteMinder only allows apps from its own list.<sup class="refs"><a href="#s34">34</a></sup></td>
+                <td>SiteMinder and Little Hotelier (the biggest single unlock), Avvio, Mirai, Bookassist, Simple Booking, iHotelier</td>
+                <td class="num">~20%</td>
+              </tr>
+              <tr>
+                <td><span class="lvl l-code">Codes only</span></td>
+                <td>Creates the codes and confirms a monthly list, until a partner API is ready.</td>
+                <td>HotelRunner, eZee, Hotelogix; rentals: Guesty and Hostaway (codes, read back through their APIs)</td>
+                <td class="num">~40%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">
+          Shares come from the property counts vendors publish (about 292,000 in total). They overlap and include
+          other products, so treat them as rough. HotelRunner and eZee are big in Turkey and Asia; in Europe,
+          SiteMinder, Cloudbeds, Mews, D-EDGE and WebHotelier matter more.<sup class="refs"><a href="#s100">100</a></sup>
+        </p>
+
+        <h3>Booking engine check</h3>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Booking engine</th>
+                <th>Properties (claimed)</th>
+                <th>Code filled in by link</th>
+                <th>Hotel can add our script</th>
+                <th>Booking details on thank-you page</th>
+                <th>Bookings by API or webhook</th>
+                <th>Level</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group"><th colspan="7">Hotels</th></tr>
+              <tr>
+                <th>SiteMinder</th>
+                <td class="num">56k</td>
+                <td>Yes</td>
+                <td>Only as an approved plug-in app</td>
+                <td>GA4 link; fields not documented</td>
+                <td>Via SiteMinder Exchange (partner)</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Little Hotelier</th>
+                <td class="num nd">in SiteMinder</td>
+                <td>Yes (0% codes allowed)</td>
+                <td>Only as a plug-in app</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Cloudbeds</th>
+                <td class="num">20k</td>
+                <td>Yes</td>
+                <td>Yes (Tag Manager, custom code)</td>
+                <td>Yes, including the code</td>
+                <td>Yes (webhooks; API free after approval)</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Mews</th>
+                <td class="num">15k</td>
+                <td>Yes</td>
+                <td>Yes (Tag Manager)</td>
+                <td>Yes (number, value, currency)</td>
+                <td>Yes (API free, certification)</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Sabre SynXis</th>
+                <td class="num">35k</td>
+                <td>Yes, plus a source tag saved on the booking</td>
+                <td>Yes ("tracking hooks")</td>
+                <td>Own format; GA4 details not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>D-EDGE</th>
+                <td class="num">17k</td>
+                <td>Seen in live links</td>
+                <td>Seen (Tag Manager slot)</td>
+                <td>Seen, including the code</td>
+                <td>Partner API</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>WebHotelier</th>
+                <td class="num">21.8k</td>
+                <td>Yes</td>
+                <td>Yes (2018 doc)</td>
+                <td class="nd">Not documented</td>
+                <td>Yes (push; includes code and source)</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Profitroom</th>
+                <td class="num">4.5k</td>
+                <td>Seen in live links</td>
+                <td>Yes (Tag Manager)</td>
+                <td>Yes (fields not confirmed)</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Guestline</th>
+                <td class="num">3.5k</td>
+                <td>Yes ("rate access code")</td>
+                <td>Yes (Tag Manager)</td>
+                <td>Yes, including the code</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>RoomRaccoon</th>
+                <td class="num">2k</td>
+                <td>Yes</td>
+                <td>Yes (higher plans)</td>
+                <td>Yes</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Net Affinity</th>
+                <td class="num nd">—</td>
+                <td>Yes</td>
+                <td>Yes (Tag Manager)</td>
+                <td>Yes</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Simple Booking</th>
+                <td class="num nd">—</td>
+                <td>Seen in live links</td>
+                <td>Vendor installs (may charge)</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Avvio (Access)</th>
+                <td class="num">2.5k</td>
+                <td>Yes</td>
+                <td>Via support (Awin already supported)</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Bookassist</th>
+                <td class="num">1.2k</td>
+                <td>Yes</td>
+                <td>Bookassist installs</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Mirai</th>
+                <td class="num">4.6k</td>
+                <td class="nd">Not documented</td>
+                <td>Managed by Mirai</td>
+                <td>Claimed</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>Amadeus iHotelier</th>
+                <td class="num nd">—</td>
+                <td class="nd">Docs need a login</td>
+                <td>Amadeus grants access</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td><span class="lvl l-vendor">Vendor</span></td>
+              </tr>
+              <tr>
+                <th>HotelRunner</th>
+                <td class="num">64k</td>
+                <td class="nd">Not documented (guest types it)</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td>Push app, no code field</td>
+                <td><span class="lvl l-code">Codes</span></td>
+              </tr>
+              <tr>
+                <th>eZee (Yanolja)</th>
+                <td class="num">33k</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td>Partner API</td>
+                <td><span class="lvl l-code">Codes</span></td>
+              </tr>
+              <tr>
+                <th>Hotelogix</th>
+                <td class="num">12k</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td class="nd">Not documented</td>
+                <td>Marketplace only</td>
+                <td><span class="lvl l-code">Codes</span></td>
+              </tr>
+              <tr class="group"><th colspan="7">Holiday rentals</th></tr>
+              <tr>
+                <th>Lodgify</th>
+                <td class="num">~4.3k sites</td>
+                <td>Yes (0% "affiliate" codes)</td>
+                <td>Yes, including the confirmation page</td>
+                <td>Yes (total)</td>
+                <td>Yes (webhooks)</td>
+                <td><span class="lvl l-auto">Automatic</span></td>
+              </tr>
+              <tr>
+                <th>Guesty</th>
+                <td class="num">500k+ listings</td>
+                <td class="nd">Not documented (code shows in reports)</td>
+                <td>Yes</td>
+                <td>Yes, without the code</td>
+                <td>Yes (webhooks)</td>
+                <td><span class="lvl l-code">Codes + API</span></td>
+              </tr>
+              <tr>
+                <th>Hostaway</th>
+                <td class="num nd">—</td>
+                <td class="nd">Not documented (guest types it)</td>
+                <td>Blocked on checkout</td>
+                <td>Yes, including the code</td>
+                <td>Yes (webhooks)</td>
+                <td><span class="lvl l-code">Codes + API</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">
+          "Yes" means the vendor documents it. "Seen" means it was visible on live booking pages on 29 Oct 2026 but
+          isn't documented, so it can change. Compiled from vendor help centres and developer
+          docs.<sup class="refs"><a href="#s35">35</a>–<a href="#s37">37</a>, <a href="#s41">41</a>,
+              <a href="#s81">81</a>–<a href="#s99">99</a></sup>
+        </p>
+
+        <h3>Did the guest actually stay?</h3>
+        <ul class="plain">
+          <li>
+            <b>Open APIs</b> show checked-out, no-show and cancelled bookings: Mews (free after certification),
+            Cloudbeds (free after partner approval) and Apaleo. WebHotelier, Lodgify, Guesty and Hostaway send
+            webhooks.<sup class="refs"><a href="#s38">38</a>, <a href="#s39">39</a>, <a href="#s40">40</a>,
+              <a href="#s43">43</a></sup>
+          </li>
+          <li>
+            <b>SiteMinder Exchange</b> passes booking and check-out events from many hotel systems to approved apps.
+            One partnership covers many systems, so it's worth talking to SiteMinder early, together with becoming
+            one of its plug-in apps.<sup class="refs"><a href="#s42">42</a>, <a href="#s34">34</a></sup>
+          </li>
+          <li>
+            <b>Oracle OPERA</b> (bigger hotels) charges partners per API call.<sup class="refs"><a href="#s44">44</a></sup>
+          </li>
+          <li>
+            <b>Everyone else: the monthly list.</b> Accor's affiliate program works from a weekly file and keeps
+            bookings pending until they're confirmed after the stay.<sup class="refs"><a href="#s54">54</a></sup>
+          </li>
+          <li class="muted">
+            Two fallbacks not to rely on: forwarded booking emails read by AI (Microsoft 365 blocks forwarding to
+            outside addresses by default, and changes made inside the hotel system send no email), and reading the
+            hotel's Google Analytics (24–48 hours late, needs Google's app review, misses visitors who decline
+            cookies).<sup class="refs"><a href="#s51">51</a>, <a href="#s52">52</a>, <a href="#s53">53</a></sup>
+          </li>
+        </ul>
+
+        <h3>Another way: plug in as an extra sales channel</h3>
+        <p>
+          Instead of reading the hotel's bookings, we join its existing channel manager as one more sales channel,
+          the way a new booking site does. Creator links go to our own booking page, which shows the hotel's live
+          prices and sends each booking into the hotel's system. Every creator booking passes through us, so
+          tracking is exact and cancellations are visible.
+        </p>
+        <p>
+          The trade-offs: guests book on our page instead of the hotel's own website, we must get listed with each
+          channel manager (SiteMinder has an API for channels, SiteConnect), and we take on payments or card
+          handling. Wink already works this way.<sup class="refs"><a href="#s102">102</a>, <a href="#s101">101</a></sup>
+          A read-only "mirror" next to the hotel's current channel manager isn't possible: Booking.com allows only
+          one connection per property.<sup class="refs"><a href="#s103">103</a></sup>
+        </p>
+      </section>
+
+      <section id="money">
+        <h2><span class="n">04</span>Money</h2>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Who pays whom</th>
+                <th>Rate</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th>Hotel → Booking.com</th><td>15% standard, 18% "Preferred" (Best Western, 2025 filing)</td><td><sup class="refs"><a href="#s55">55</a></sup></td></tr>
+              <tr><th>Hotel → Expedia, Agoda</th><td>About 16% on average (a payments company's estimate, unverified)</td><td><sup class="refs"><a href="#s56">56</a></sup></td></tr>
+              <tr><th>Expedia → creator</th><td>Up to 4%</td><td><sup class="refs"><a href="#s3">3</a></sup></td></tr>
+              <tr><th>Agoda → creator</th><td>4%, at most $10 a booking</td><td><sup class="refs"><a href="#s8">8</a></sup></td></tr>
+              <tr><th>Trip.com → creator</th><td>Up to 7%</td><td><sup class="refs"><a href="#s10">10</a></sup></td></tr>
+              <tr><th>TikTok Go → creator</th><td>About 5%</td><td><sup class="refs"><a href="#s13">13</a></sup></td></tr>
+              <tr><th>Hotel chains → affiliates</th><td>About 3–7%</td><td><sup class="refs"><a href="#s19">19</a>, <a href="#s21">21</a></sup></td></tr>
+              <tr><th>Boutique hotels on ShopMy → creator</th><td>5–15%</td><td><sup class="refs"><a href="#s16">16</a></sup></td></tr>
+              <tr><th>Hotel → Fora agent</th><td>5–12%, of which the agent keeps 70–90%</td><td><sup class="refs"><a href="#s17">17</a></sup></td></tr>
+              <tr><th>Hotel → Wink, for a creator booking</th><td>About 15% in total</td><td><sup class="refs"><a href="#s23">23</a></sup></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <p>
+            <b>Example, not a recommendation:</b> if a hotel pays 10% on completed stays, with 8% to the creator and
+            2% to us, it still pays 5 points less than Booking.com's standard rate, and the creator earns twice what
+            Expedia pays.
+          </p>
+        </div>
+
+        <h3>Size of the market</h3>
+        <ul class="plain">
+          <li>OTAs took 63.4% of independent hotels' bookings in 2025 (Cloudbeds data, 90 million bookings).<sup class="refs"><a href="#s59">59</a></sup></li>
+          <li>Across all European hotels, 51% of bookings are direct, counting phone and walk-ins, and 30% come through OTAs. Booking.com has 69% of the OTA share.<sup class="refs"><a href="#s60">60</a></sup></li>
+          <li>Booking Holdings made $26.9B in revenue in 2025, Expedia Group $14.7B.<sup class="refs"><a href="#s57">57</a>, <a href="#s58">58</a></sup></li>
+          <li>Influencer marketing: $32.6B in 2025. US affiliate marketing: $13.6B in 2024, with travel's share up from 5% to 9%.<sup class="refs"><a href="#s61">61</a>, <a href="#s63">63</a></sup></li>
+          <li>61% of travel creators earn through affiliate links, and 73% of travellers say influencers shaped a booking.<sup class="refs"><a href="#s64">64</a>, <a href="#s65">65</a></sup></li>
+          <li>Brands mostly measure creators with promo codes (46%) and affiliate links (26%).<sup class="refs"><a href="#s62">62</a></sup></li>
+        </ul>
+      </section>
+
+      <section id="rules">
+        <h2><span class="n">05</span>Rules that matter</h2>
+        <ul class="plain">
+          <li>
+            <b>EU:</b> Booking.com may not stop hotels from selling cheaper elsewhere, including on their own site
+            (Digital Markets Act, since November 2024). France, Austria, Italy, Belgium and Switzerland ban these
+            clauses by law, and Germany's top court did in 2021. Creator-only prices are
+            fine.<sup class="refs"><a href="#s66">66</a>, <a href="#s80">80</a>, <a href="#s68">68</a>,
+              <a href="#s67">67</a></sup>
+          </li>
+          <li>
+            <b>UK:</b> OTAs may still forbid lower public prices on the hotel's own site. Use a perk, or a code that
+            unlocks the normal price.<sup class="refs"><a href="#s69">69</a></sup>
+          </li>
+          <li><b>US:</b> no ban. Check each OTA contract; code-only rates are usually allowed (unverified).</li>
+          <li>
+            <b>Labels:</b> creators must mark paid links clearly. In the US "paid link" is fine but "affiliate link"
+            alone is not; in the UK "Ad" goes up front; in the EU free stays count as payment. An EU Digital Fairness
+            Act proposal is expected around mid-November 2026. Build the label into the creator's
+            tools.<sup class="refs"><a href="#s70">70</a>, <a href="#s73">73</a>, <a href="#s71">71</a>,
+              <a href="#s72">72</a></sup>
+          </li>
+          <li>
+            <b>Guest data:</b> reading bookings makes us a data processor for each hotel, so every hotel needs a GDPR
+            contract with us.<sup class="refs"><a href="#s77">77</a></sup>
+          </li>
+          <li>
+            <b>Paying creators:</b> Stripe Connect pays across borders only between the US, UK, EEA, Canada and
+            Switzerland. For other countries use Trolley, Tipalti, Wise or PayPal. Collect tax forms at signup. The
+            EU's DAC7 reporting probably doesn't cover plain commission links but may cover paid content deals, so
+            ask a tax adviser.<sup class="refs"><a href="#s74">74</a>, <a href="#s75">75</a>, <a href="#s76">76</a></sup>
+          </li>
+        </ul>
+      </section>
+
+      <section id="risks">
+        <h2><span class="n">06</span>Risks and open questions</h2>
+        <div class="two">
+          <div>
+            <h3>Risks</h3>
+            <ul class="plain">
+              <li>
+                Booking engines add this themselves. Cloudbeds already charges commission on direct bookings it
+                brings in, and Clock has influencer codes.<sup class="refs"><a href="#s25">25</a>,
+                  <a href="#s24">24</a></sup>
+              </li>
+              <li>
+                Wink already plugs into 11 channel managers and could win independent hotels
+                first.<sup class="refs"><a href="#s101">101</a></sup>
+              </li>
+              <li>
+                Stay22 ($122M raised) or ShopMy moves down to independent
+                hotels.<sup class="refs"><a href="#s2">2</a>, <a href="#s16">16</a></sup>
+              </li>
+              <li>
+                Cold start. An OTA link works for every hotel in the world; ours only for hotels that joined.
+                Creators need enough hotels, and hotels need enough creators.
+              </li>
+              <li>Setup effort. Hotels must create codes and sometimes add a script, and many small hotels have no web agency.</li>
+              <li>
+                Fraud and disputes: creators booking their own stays, codes on coupon sites, cancellations. Void
+                cancellations, replace leaked codes, pay less for code-only bookings with no click (Expedia does
+                this), and keep the hotel's approval step.<sup class="refs"><a href="#s5">5</a></sup>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Open questions for us</h3>
+            <ol class="qs">
+              <li>Which region first? That decides which booking engines matter.</li>
+              <li>Hotels only, or holiday rentals too? Rental systems already have codes and webhooks, so they're easier.</li>
+              <li>Do we bring the creators (a marketplace), or does each hotel bring its own (software)? Could Fluencify's creators seed the first hotels?</li>
+              <li>What do we charge: a share of each stay, a monthly fee, or both?</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="sources">
+        <h2><span class="n">07</span>Sources</h2>
+        <ol class="sources">
+          <li id="s1"><a href="https://stay22.com/faq">Stay22 FAQ</a></li>
+          <li id="s2"><a href="https://builtin.com/articles/stay22-raises-122m-from-summit-partners-20260226">Built In: Stay22 raises $122M from Summit Partners (Feb 2026)</a></li>
+          <li id="s3"><a href="https://partner.expediagroup.com/en-gb/solutions/build-your-travel-experience/travel-creator-program">Expedia Group: Travel Creator Program</a></li>
+          <li id="s4"><a href="https://help.creator.expediagroup.com/hc/en-us/articles/13164005434519">Expedia creator help: attribution</a></li>
+          <li id="s5"><a href="https://creator.expediagroup.com/lp/b/creator/termsandconditions?locale=en-us">Expedia Travel Creator terms</a></li>
+          <li id="s6"><a href="https://skift.com/2025/05/30/why-booking-com-cut-thousands-of-affiliate-partners-and-what-comes-next/">Skift: why Booking.com cut thousands of affiliates (May 2025)</a></li>
+          <li id="s7"><a href="https://www.booking.com/affiliate-program/v2/index.html">Booking.com affiliate program</a></li>
+          <li id="s8"><a href="https://www.agoda.com/agoda-ambassador/">Agoda Ambassador</a></li>
+          <li id="s9"><a href="https://www.netinfluencer.com/online-travel-agency-trip-com-launches-creator-ecosystem-with-12k-influencers-14m-incentive-fund/">Net Influencer: Trip.com creator community</a></li>
+          <li id="s10"><a href="https://www.trip.com/partners/index?locale=en_xx">Trip.com affiliate program</a></li>
+          <li id="s11"><a href="https://skift.com/2026/05/12/tiktok-go-travel-booking-social-media/">Skift: TikTok Go launches in the US (May 2026)</a></li>
+          <li id="s12"><a href="https://www.revfine.com/tiktok-go-for-hotels/">Revfine: TikTok Go for hotels</a></li>
+          <li id="s13"><a href="https://skift.com/2026/08/31/ai-generated-tiktok-go-hotel-videos/">Skift: TikTok Go hotel videos (Aug 2026)</a></li>
+          <li id="s14"><a href="https://www.travelpayouts.com/blog/best-hotel-affiliate-program/">Travelpayouts: hotel affiliate programs compared (2023)</a></li>
+          <li id="s15"><a href="https://academy.mindtrip.ai/Earning-Commissions-on-Mindtrip-FAQs-233372fcbc3481969c1bf6148b307df4">Mindtrip: earning commissions</a></li>
+          <li id="s16"><a href="https://guide.shopmy.us/en/articles/17618964-travel-hospitality">ShopMy: travel and hospitality</a></li>
+          <li id="s17"><a href="https://www.foratravel.com/join/resources/travel-agent-commission">Fora: travel agent commission</a></li>
+          <li id="s18"><a href="https://techcrunch.com/2026/07/16/ai-powered-travel-agency-fora-hits-unicorn-status-raises-60m/">TechCrunch: Fora raises $60M at $1B (Jul 2026)</a></li>
+          <li id="s19"><a href="https://ui.awin.com/merchant-profile/3624">Awin: Hilton program profile</a></li>
+          <li id="s20"><a href="https://www.marriott.com/marriott/affiliateprogramfaq.mi">Marriott affiliate program FAQ</a></li>
+          <li id="s21"><a href="https://ui.awin.com/merchant-profile/7754">Awin: Radisson program profile</a></li>
+          <li id="s22"><a href="https://all.accor.com/a/en/affiliate-program.html">Accor affiliate program</a></li>
+          <li id="s23"><a href="https://wink.travel/hotels/">Wink for hotels</a></li>
+          <li id="s24"><a href="https://support.clock-software.com/en/support/solutions/articles/9000240446-setting-up-referral-codes-for-influencers-and-tracking-bookings">Clock PMS+: influencer referral codes</a></li>
+          <li id="s25"><a href="https://cloudbeds.com/terms/cloudbeds-amplify-terms-of-service">Cloudbeds digital marketing terms (commission on attributed stays)</a></li>
+          <li id="s26"><a href="https://hoteliate.com/">Hoteliate</a></li>
+          <li id="s27"><a href="https://getflowence.com/fuer-creator">Flowence: for creators</a></li>
+          <li id="s28"><a href="https://nooon.life/pricing">nooon pricing</a></li>
+          <li id="s29"><a href="https://easy.com/easyinfluencer-travel-aims-to-reshape-travel-marketing-for-hotels-and-creators/">easyGroup: easyInfluencer.travel (May 2026)</a></li>
+          <li id="s30"><a href="https://www.influence4you.com/en/local-influence/hotels">Influence4You for hotels</a></li>
+          <li id="s31"><a href="https://www.hospitalitynet.org/news/4133709/radisson-hotel-groups-creator-hub-wins-global-awards-as-nano-creator-platform-reshapes-travel-marketing">Hospitality Net: Radisson Creator Hub</a></li>
+          <li id="s32"><a href="https://theguestbook.com/hoteliers/industry-partners">The Guestbook: supported booking engines</a></li>
+          <li id="s33"><a href="https://docs.flip.to/docs/integrations/booking-engines/set-up-your-booking-engine">Flip.to: set up your booking engine</a></li>
+          <li id="s34"><a href="https://help-platform.siteminder.com/en/articles/8673764-plug-in-apps-for-your-booking-engine">SiteMinder: plug-in apps for your booking engine</a></li>
+          <li id="s35"><a href="https://help-platform.siteminder.com/en/articles/8674053-use-promo-codes-to-create-custom-links-for-your-booking-engine">SiteMinder: promo code links</a></li>
+          <li id="s36"><a href="https://docs.mews.com/booking-engine-guide/booking-engine-standalone/deeplinks">Mews: booking engine deep links</a></li>
+          <li id="s37"><a href="https://docs.mews.com/booking-engine-guide/integrations/google-triggers-reference">Mews: Google Tag Manager triggers</a></li>
+          <li id="s38"><a href="https://docs.mews.com/connector-api/your-journey/certification">Mews Connector API: certification</a></li>
+          <li id="s39"><a href="https://www.cloudbeds.com/terms/api/">Cloudbeds API terms</a></li>
+          <li id="s40"><a href="https://developers.cloudbeds.com/docs/webhooks-1">Cloudbeds webhooks</a></li>
+          <li id="s41"><a href="https://www.preferrednet.net/media/1291639/synxis-be-linking-designer.pdf">SynXis booking engine linking guide (2018)</a></li>
+          <li id="s42"><a href="https://developer.siteminder.com/siteminder-apis/apps/introduction/siteminder-exchange">SiteMinder Exchange</a></li>
+          <li id="s43"><a href="https://api.apaleo.com/swagger/booking-v1/swagger.json">Apaleo booking API</a></li>
+          <li id="s44"><a href="https://www.oracle.com/hospitality/integration-platform/">Oracle Hospitality Integration Platform</a></li>
+          <li id="s45"><a href="https://developers.google.com/hotels/hotel-prices/dev-guide/pos-urls">Google Hotels: booking link templates</a></li>
+          <li id="s46"><a href="https://developer.trivago.com/conversiontracking/conversion-api.html">trivago conversion API</a></li>
+          <li id="s47"><a href="https://help.awin.com/developers/docs/gtm-client-side">Awin: Google Tag Manager templates</a></li>
+          <li id="s48"><a href="https://webkit.org/tracking-prevention/">WebKit: tracking prevention</a></li>
+          <li id="s49"><a href="https://krausefx.com/blog/ios-privacy-instagram-and-facebook-can-track-anything-you-do-on-any-website-in-their-in-app-browser">Felix Krause: Instagram's in-app browser</a></li>
+          <li id="s50"><a href="https://www.siteminder.com/hotel-booking-trends/">SiteMinder Hotel Booking Trends</a></li>
+          <li id="s51"><a href="https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding">Microsoft: external email forwarding controls</a></li>
+          <li id="s52"><a href="https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema">Google Analytics Data API schema</a></li>
+          <li id="s53"><a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification">Google: sensitive scope verification</a></li>
+          <li id="s54"><a href="https://all.accor.com/a/content/dam/all/global-marketing/brand-experience/partnership/contract/msa_d_0000002.pdf">Accor affiliate contract</a></li>
+          <li id="s55"><a href="https://www.fdd.ninja/brands/best_western/2025/under_bookingcom_agreement_commission_percentage_hotels_pay_bookingcom_bookings">Best Western 2025 franchise filing: Booking.com commission</a></li>
+          <li id="s56"><a href="https://www.weareplanet.com/blog/online-travel-agents-otas">Planet: OTA commission averages (Sept 2026)</a></li>
+          <li id="s57"><a href="https://s201.q4cdn.com/865305287/files/doc_financials/2025/q4/Q4-25-BKNG-Earnings-Release.pdf">Booking Holdings Q4 2025 results</a></li>
+          <li id="s58"><a href="https://www.sec.gov/Archives/edgar/data/1324424/000132442426000005/earningsrelease-q42025.htm">Expedia Group Q4 2025 results</a></li>
+          <li id="s59"><a href="https://www.hospitalitynet.org/news/4131619/cloudbeds-2026-state-of-independent-hotels-report-reveals-tightening-margins-shifting-traveler-behavior-and-rising-ota-dominance.html">Cloudbeds 2026 State of Independent Hotels</a></li>
+          <li id="s60"><a href="https://www.hospitalitynet.org/opinion/4135022/hotel-distribution-in-2026-the-otas-still-sell-your-rooms">HOTREC distribution study (2026)</a></li>
+          <li id="s61"><a href="https://influencermarketinghub.com/?p=226514">Influencer Marketing Hub: market size</a></li>
+          <li id="s62"><a href="https://influencermarketinghub.com/influencer-marketing-benchmark-report/">Influencer Marketing Hub: benchmark report 2026</a></li>
+          <li id="s63"><a href="https://thepma.org/?p=27953">Performance Marketing Association: US affiliate spend (2025)</a></li>
+          <li id="s64"><a href="https://www.travelmassive.com/posts/the-creator-economy-is-changing-fast-heres-what-500-creators-and-travel-brands-told-us-930385423">Travel Massive and Stay22: creator survey (2026)</a></li>
+          <li id="s65"><a href="https://ir.expediagroup.com/news-and-events/news/news-details/2025/Travel-Priorities-Reinvented-Expedia-Groups-2025-Traveler-Value-Index-Signals-a-Shift-in-Consumer-Priorities/default.aspx">Expedia Traveler Value Index (2025)</a></li>
+          <li id="s66"><a href="https://digital-markets-act.ec.europa.eu/factsheet-how-dma-ensures-businesses-using-bookingcom-are-free-set-their-prices-and-bookingcom-2026-09-28_en">European Commission: DMA and Booking.com pricing (Sept 2026)</a></li>
+          <li id="s67"><a href="https://curia.europa.eu/jcms/upload/docs/application/pdf/2024-09/cp240145en.pdf">CJEU C-264/23, Booking.com v 25hours (Sept 2024)</a></li>
+          <li id="s68"><a href="https://www.bundeskartellamt.de/SharedDocs/Meldung/DE/AktuelleMeldungen/2021/15_06_2021_Federal_Court_Booking.com.html">Bundeskartellamt: Federal Court of Justice on Booking.com (2021)</a></li>
+          <li id="s69"><a href="https://www.cliffordchance.com/content/dam/cliffordchance/briefings/2022/10/the_uk_vertical_agreements_block_exemption_order.pdf">Clifford Chance: UK vertical agreements order (2022)</a></li>
+          <li id="s70"><a href="https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking">FTC Endorsement Guides FAQ</a></li>
+          <li id="s71"><a href="https://commission.europa.eu/system/files/2023-10/Legal%20brief%206.pdf">European Commission: influencer legal brief</a></li>
+          <li id="s72"><a href="https://eprs.europarl.europa.eu/contents/publications/EPRS/2026/10/EPRS_BRI(2026)791529.html">European Parliament research: Digital Fairness Act (Oct 2026)</a></li>
+          <li id="s73"><a href="https://www.asa.org.uk/static/9cc1fb3f-1288-405d-af3468ff18277299/INFLUENCERGuidanceupdatev6HR.pdf">ASA/CMA influencer guidance</a></li>
+          <li id="s74"><a href="https://docs.stripe.com/connect/cross-border-payouts">Stripe Connect: cross-border payouts</a></li>
+          <li id="s75"><a href="https://trolley.com/">Trolley</a></li>
+          <li id="s76"><a href="https://legalblogs.wolterskluwer.com/international-tax-law-blog/dac7-and-digital-content-creators-opaque-transparency-for-influencers-streamers-and-other-content-creators/">Kluwer: DAC7 and content creators</a></li>
+          <li id="s77"><a href="https://gdpr-info.eu/art-28-gdpr/">GDPR Article 28 (processors)</a></li>
+          <li id="s78"><a href="https://www.makeinfluence.com/en/academy/airbnbs-creator-program-how-it-differs-from-an-open-affiliate-program">Make Influence: Airbnb's creator program</a></li>
+          <li id="s79"><a href="https://skift.com/2026/08/27/googles-agentic-hotel-booking-tool-comes-to-ai-mode/">Skift: hotel booking in Google AI Mode (Aug 2026)</a></li>
+          <li id="s80"><a href="https://www.hotel-online.com/news/whats-happening-with-rate-parity-in-the-hotel-industry">Hotel Online: national rate parity bans</a></li>
+          <li id="s81">SiteMinder and Little Hotelier: <a href="https://help-platform.siteminder.com/en/articles/8692382-how-to-connect-google-analytics-4-to-your-booking-engine">GA4</a>, <a href="https://help-platform.siteminder.com/en/articles/8673548-learn-about-promotion-codes">promotion codes</a>, <a href="https://helpcentre.littlehotelier.com/en/articles/8673900-set-up-and-manage-promotion-codes">Little Hotelier codes</a>, <a href="https://developer.siteminder.com/direct-booking-api/guides/api-overview">Direct Booking API</a></li>
+          <li id="s82">Cloudbeds: <a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/36993784738331">help centre</a>, <a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/43914021209627">help centre</a>, <a href="https://docs.flip.to/docs/integrations/booking-engines/vendors/cloudbeds">Flip.to Cloudbeds notes</a></li>
+          <li id="s83">Mews: <a href="https://help.mews.com/s/article/google-tag-manager">Tag Manager</a>, <a href="https://docs.mews.com/booking-engine-guide/integrations/ga-cross-domain-tracking">cross-domain tracking</a>, <a href="https://docs.mews.com/connector-api/operations/vouchers">vouchers</a></li>
+          <li id="s84">SynXis and iHotelier: <a href="https://preferrednet.net/media/1296283/3-web-tracking-sample-integration-with-gtm-and-ga.pdf">SynXis tracking (2018)</a>, <a href="https://docs.flip.to/docs/integrations/booking-engines/vendors/synxis">Flip.to SynXis</a>, <a href="https://docs.flip.to/docs/integrations/booking-engines/vendors/ihotelier">Flip.to iHotelier</a></li>
+          <li id="s85">D-EDGE: <a href="https://docs.d-edge.com/booking-engine-api/build/reference/session/post-session.md">booking engine API</a>, <a href="https://docs.d-edge.com/booking-engine-api/resources/use-cases/promotional-campaigns.md">promotional campaigns</a></li>
+          <li id="s86">Profitroom: <a href="https://profitroom.com/booking-engine-8-knowledge-hub">booking engine knowledge hub</a></li>
+          <li id="s87">Simple Booking: <a href="https://duetto.my.site.com/resourcehub/s/article/TS-3rd-Party-Data-Lost-Business-Overview">third-party data note</a></li>
+          <li id="s88">Bookassist: <a href="https://go.bookassist.com/en/knowledge/google-analytics-implementation-booking-platform">analytics</a>, <a href="https://go.bookassist.com/en/knowledge/how-to-add-a-booking-link">booking links</a></li>
+          <li id="s89">Avvio (Access): <a href="https://help-ibe.theaccessgroup.com/en/articles/11199214-tracking-codes-the-booking-engine-supports">supported tracking codes</a>, <a href="https://help-ibe.theaccessgroup.com/en/articles/11065241-run-a-report-on-promo-codes">promo code report</a></li>
+          <li id="s90">WebHotelier: <a href="https://docs.webhotelier.net/integration-site-landingurl">landing URLs</a>, <a href="https://docs.webhotelier.net/integration-api-booking-push">booking push</a>, <a href="https://docs.webhotelier.net/integration-api-booking-retrieval">booking retrieval</a></li>
+          <li id="s91">Mirai and Roiback: <a href="https://mirai.com/blog/new-mirai-data-layer">Mirai data layer</a>, <a href="https://en.roiback.com/digital-marketing/web-analytics-and-reporting">Roiback analytics</a></li>
+          <li id="s92">Net Affinity: <a href="https://support.netaffinity.com/knowledge/how-to-add-google-tag-manager-gtm-to-booking-engine-version-2">Tag Manager</a>, <a href="https://support.netaffinity.com/knowledge/how-to-use-utm-tags-with-booking-engine-urls-version-2">UTM tags</a></li>
+          <li id="s93">Guestline: <a href="https://help-guestline.theaccessgroup.com/en/articles/13117165-guestline-direct-booking-manager-create-google-analytics-4-ga4-cross-domain-tracking">GA4</a>, <a href="https://help-guestline.theaccessgroup.com/en/articles/13117156-guestline-direct-booking-manager-create-a-deep-link-or-promotional-url">promotional links</a></li>
+          <li id="s94">HotelRunner: <a href="https://support.hotelrunner.com/en/add-a-coupon-code/">coupon codes</a>, <a href="https://developers.hotelrunner.com/custom-apps/rest-api/reservations/realtime-push">reservation push</a></li>
+          <li id="s95">RoomRaccoon: <a href="https://contact.roomraccoon.com/en/support/solutions/articles/150000172770">help centre</a> (archived copies)</li>
+          <li id="s96">eZee and Hotelogix: <a href="https://api.ezeetechnosys.com/">eZee API</a>, <a href="https://www.hotelogix.com/products/web-booking-engine">Hotelogix booking engine</a></li>
+          <li id="s97">Lodgify: <a href="https://help.lodgify.com/hc/en-us/articles/360002880513">help centre</a>, <a href="https://docs.lodgify.com/reference/webhooksapi_subscribe_post">webhooks</a></li>
+          <li id="s98">Guesty: <a href="https://help.guesty.com/hc/en-gb/articles/16714065345821">help centre</a>, <a href="https://open-api-docs.guesty.com/docs/webhooks">webhooks</a></li>
+          <li id="s99">Hostaway: <a href="https://support.hostaway.com/hc/en-us/articles/48212945491611">help centre</a>, <a href="https://api.hostaway.com/documentation">API</a></li>
+          <li id="s100">Property counts from vendor websites: <a href="https://www.siteminder.com/">SiteMinder</a>, <a href="https://www.hotelrunner.com/">HotelRunner</a>, <a href="https://www.ezeetechnosys.com/">eZee</a>, <a href="https://www.webhotelier.net/">WebHotelier</a>, <a href="https://www.cloudbeds.com/">Cloudbeds</a>, <a href="https://www.d-edge.com/about-us/">D-EDGE</a>, <a href="https://www.mews.com/en/about-us">Mews</a>, <a href="https://www.hotelogix.com/">Hotelogix</a></li>
+          <li id="s101"><a href="https://wink.travel/guides/hoteliers/channel-managers">Wink: channel manager guide (11 channel managers)</a></li>
+          <li id="s102"><a href="https://developer.siteminder.com/siteminder-apis/channels/introduction/siteconnect">SiteMinder SiteConnect: API for booking channels</a></li>
+          <li id="s103"><a href="https://help.hospitable.com/en/articles/16984524-disconnect-another-provider-before-connecting-hospitable">Hospitable: Booking.com allows one connectivity provider per listing</a></li>
+        </ol>
+      </section>
+    </main>
+  </body>
+</html>

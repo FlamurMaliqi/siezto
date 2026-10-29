@@ -1,0 +1,113 @@
+# Strategy
+
+Settled with Flamur on 2026-10-29. When a decision changes, update this file.
+
+## The idea
+
+Creators and influencers share a link or code. When a guest books directly on the hotel's own website, the creator earns a commission. "Creator Links" is a working name.
+
+This is a separate venture. It uses no Vayada code, data or accounts, and it starts from scratch.
+
+## Must-haves
+
+- The hotel sets it up in about 10 minutes, once. Nothing to do each month.
+- No switching PMS, channel manager or booking engine.
+- The guest books on the hotel's own booking page, with as little friction as possible.
+- It works for nearly every hotel and runs as automatically as possible.
+- Creators are paid only after the guest has stayed.
+
+## Rejected
+
+- **Our own booking page as an extra sales channel** in the hotel's channel manager (Wink's model). Tracking would be exact, but the guest wouldn't book on the hotel's website.
+- **A read-only "mirror" of the hotel's bookings through Channex.** Booking.com allows one connection per property, Channex only sees hotels connected to Channex, and a channel manager mostly sees OTA bookings, not direct ones.
+- **Each of these on its own:** a code per creator plus a monthly list, a pasted script, or waiting for app-store approvals.
+- **Logging in with a hotel's staff password and automating its system.** It breaks the terms (Cloudbeds bans robots and password sharing), and two-factor login blocks it.
+
+## The design (recommended, not yet approved to build)
+
+1. The hotel creates one code-protected "creator rate", for example BREAKFAST. One code for all creators, not one per creator.
+2. A creator shares a link. It opens a page for that hotel with the creator's perk.
+3. The guest types their email and gets the code, also by email.
+4. A button opens the hotel's own booking page with the dates and the code filled in. The code unlocks the creator rate, so the booking carries it.
+5. We hear about the booking through one connection for that hotel's system (table below). The guest's email tells us which creator sent them.
+6. The commission is approved 14 days after checkout, unless the hotel flagged a cancellation or no-show.
+7. We bill the hotel monthly and pay the creator.
+
+Setup: the hotel types in its website, we find its booking system from its Book button, and it sees only the two steps for that system, with screenshots. A test booking confirms it works.
+
+Where codes can be created automatically (Mews, WebHotelier, Beds24, Mirai), each creator can get their own code and the email step can be skipped.
+
+| Hotel's system | How we hear about bookings | Cancelled or stayed |
+| --- | --- | --- |
+| Mews | Marketplace app (Mews can't email outside addresses) | Automatic |
+| Cloudbeds | Marketplace "Connect app" | Automatic |
+| Apaleo, OPERA Cloud, Beds24 | Their app store or partner connection | Automatic |
+| WebHotelier | API account and webhooks | Automatic |
+| SiteMinder, Little Hotelier | Our address in "Reservation confirmation CC e-mail"; SiteMinder Exchange later | Assumed unless flagged |
+| Guestline, STAAH, RMS, HotelRunner | Our address on booking notifications | Assumed unless flagged |
+| SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity | Tag installed through "Sign in with Google", if the engine reports bookings to Google Analytics | Assumed unless flagged |
+| Lodgify, Guesty, Hostaway | Paste an API key | Webhooks |
+| Anything else | The guest forwards their confirmation to get the perk | The desk scans a QR code at check-in |
+
+Every big player assumes the stay happened unless the hotel objects: Google gave hotels 45 days, Sojern closes each month on the 8th, Awin approves automatically.
+
+### Why no cookies
+
+France's regulator (CNIL) says cookies used to pay affiliates need consent, and France's top court upheld that in 2022 (Conseil d'État no. 452668). The UK regulator says the same. The EU's data protection board says even tracking links count (EDPB Guidelines 2/2023).
+
+Our design stores nothing on the guest's device. The guest gives us their email to get a perk, and we match it on our servers. That's our reading, not legal advice: a lawyer checks it before launch.
+
+### Risks
+
+- The guest books with a different email. Match on name and dates; if that fails, no creator gets it.
+- The code leaks to coupon sites. Unmatched bookings show it, and the hotel can change the code.
+- Copied emails look different in every system. Test each system with a real booking first.
+- Cancellations made inside the hotel's system may never email us. The 14-day window and the hotel's flag button cover it.
+- The email step loses some guests. Test with and without it.
+
+## Build order (proposed, not approved)
+
+1. What works without anyone's approval: the perk page with the email step, links that fill in the code, the setup wizard, reading copied booking emails with AI, guest forwarding, approval 14 days after checkout, hotel billing and creator payouts.
+2. Apply early, because approvals take weeks: Mews, Cloudbeds, Apaleo, and SiteMinder Exchange (about 60 days, then 33 hotel systems).
+3. Google's app review for the "Sign in with Google" tag install, about 2–3 weeks.
+
+### What Mews and Cloudbeds need from us
+
+Both are free.
+
+- **Mews:** a partner ID and a short form, then a build on Mews' demo system, a certification form, a 48-hour demo run, and 1 real pilot hotel for 2 weeks.
+- **Cloudbeds:** a test account, approval of the idea by their partner team, and their connectivity agreement (sometimes an NDA). Then an app page, a help article and marketing material, a 60-minute certification call, and 5 real pilot hotels for 2–4 weeks. After launch, urgent fixes are due the same working day.
+
+The hardest part is the pilot: we have to bring one Mews hotel and five Cloudbeds hotels ourselves.
+
+## Market
+
+- Creators already earn from hotel bookings, almost only through OTAs: Expedia up to 4% (7 days, same device), Agoda 4% capped at $10, Trip.com up to 7%, TikTok Go about 5%. Hotels pay Booking.com 15%, or 18% as "Preferred".
+- Stay22 is the biggest creator travel tool: $122M raised in Feb 2026, 5,500+ creators, over $1B booked in 2025. It sends guests to OTAs only.
+- Closest rivals: Wink (an extra channel in 11 channel managers, bookings on Wink's own page, 10% to the creator and about 15% in total), Hoteliate (the same pitch, names only two connected systems), ShopMy (chains and selected boutique hotels, 5–15%) and Fora (creators become travel agents).
+- Watch: Cloudbeds already charges commission on direct bookings its marketing brings in, and Clock PMS+ has influencer codes.
+- Why hotels care: direct bookings average $516 against $312 on OTAs, and direct guests cancel half as often (10.6% against 21.8%). OTAs took 63.4% of independent hotels' bookings in 2025.
+- Example: a hotel paying 10% on completed stays (8% to the creator, 2% to us) still pays 5 points less than Booking.com's standard rate.
+
+## Rules that matter
+
+- **EU:** Booking.com may not stop hotels selling cheaper on their own site (Digital Markets Act, since November 2024), so creator-only prices are fine. **UK:** OTAs may still forbid lower public prices; offer a perk instead. **US:** no ban; check each OTA contract.
+- Creators must label paid links. Build the label into the creator's tools.
+- Reading bookings makes us a data processor for each hotel, so every hotel signs a GDPR contract with us.
+- Paying creators: Stripe Connect pays across borders only between the US, UK, EEA, Canada and Switzerland; elsewhere use Trolley, Tipalti, Wise or PayPal. Collect tax forms at signup, and ask a tax adviser about the EU's DAC7 reporting.
+
+## Open questions
+
+- The real name.
+- Which region first? That decides which booking systems matter.
+- Hotels only, or holiday rentals too?
+- Do we bring the creators (a marketplace), or does each hotel bring its own (software)? Could Fluencify's creators seed the first hotels?
+- What do we charge: a share of each stay, a monthly fee, or both?
+- Which hotels can be the pilots?
+
+## Research
+
+Both pages were written on 2026-10-29. Where they differ, the tracking page is newer and wins.
+
+- Market research: https://app.superset.sh/page/creator-links-for-hotels-ea1ksp (page id `2f3d7cbf-d7bc-47ba-b528-fdfbb1a98f6b`, source [research/creator-links-for-hotels.html](research/creator-links-for-hotels.html))
+- Tracking deep dive: https://app.superset.sh/page/tracking-creator-bookings-g62lgq (page id `874b0418-8c40-4de6-9d6d-b27bca301afd`, source [research/tracking-creator-bookings.html](research/tracking-creator-bookings.html))

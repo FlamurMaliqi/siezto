@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tracking creator bookings</title>
+    <style>
+      :root {
+        --sp-measure: 72ch;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 56px 32px 120px;
+      }
+      @media (max-width: 640px) {
+        main {
+          padding: 32px 16px 80px;
+        }
+      }
+      .kicker {
+        font-family: var(--sp-font-mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--sp-muted);
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-size: clamp(2.1rem, 5vw, 3.2rem);
+        line-height: 1.04;
+        letter-spacing: -0.025em;
+        font-weight: 650;
+        margin: 0 0 18px;
+      }
+      .lede {
+        font-size: 1.15rem;
+        line-height: 1.5;
+        max-width: 64ch;
+        margin: 0 0 14px;
+      }
+      .meta {
+        font-size: 0.85rem;
+        color: var(--sp-muted);
+      }
+      p,
+      li {
+        max-width: var(--sp-measure);
+      }
+      section {
+        margin-top: 72px;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        font-size: 1.55rem;
+        letter-spacing: -0.012em;
+        margin: 0 0 10px;
+      }
+      h2 .n {
+        font-family: var(--sp-font-mono);
+        font-size: 0.8rem;
+        font-weight: 400;
+        color: var(--sp-muted);
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 36px 0 8px;
+      }
+      sup.refs {
+        font-size: 0.66em;
+        line-height: 0;
+        margin-left: 1px;
+      }
+      sup.refs a {
+        color: var(--sp-muted);
+        text-decoration: none;
+      }
+      sup.refs a:hover {
+        color: var(--sp-text);
+        text-decoration: underline;
+      }
+
+      .short {
+        list-style: none;
+        padding: 0;
+        margin: 26px 0 0;
+        display: grid;
+        gap: 16px;
+        counter-reset: s;
+      }
+      .short li {
+        counter-increment: s;
+        display: grid;
+        grid-template-columns: 2.4rem 1fr;
+        max-width: 80ch;
+        line-height: 1.55;
+      }
+      .short li::before {
+        content: counter(s, decimal-leading-zero);
+        font-family: var(--sp-font-mono);
+        font-size: 0.8rem;
+        color: var(--sp-muted);
+        padding-top: 4px;
+      }
+
+      .flow {
+        list-style: none;
+        padding: 0;
+        margin: 26px 0 10px;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        counter-reset: f;
+      }
+      .flow li {
+        counter-increment: f;
+        position: relative;
+        background: var(--sp-surface);
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+        padding: 14px;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        max-width: none;
+      }
+      .flow li::before {
+        content: counter(f);
+        display: grid;
+        place-items: center;
+        width: 1.55rem;
+        height: 1.55rem;
+        border-radius: 50%;
+        background: var(--sp-text);
+        color: var(--sp-bg);
+        font-family: var(--sp-font-mono);
+        font-size: 0.75rem;
+        margin-bottom: 10px;
+      }
+      .flow li:not(:last-child)::after {
+        content: "→";
+        position: absolute;
+        right: -12px;
+        top: 22px;
+        color: var(--sp-muted);
+        font-size: 0.9rem;
+      }
+      .flow li b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      @media (max-width: 920px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .flow li:not(:last-child)::after {
+          content: "↓";
+          right: auto;
+          left: 22px;
+          top: auto;
+          bottom: -17px;
+        }
+      }
+
+      .callout {
+        border-left: 3px solid var(--sp-text);
+        padding: 4px 0 4px 18px;
+        margin: 26px 0;
+        max-width: var(--sp-measure);
+        line-height: 1.55;
+      }
+      .callout p {
+        margin: 0;
+      }
+      .callout p + p {
+        margin-top: 8px;
+      }
+
+      .tw {
+        overflow-x: auto;
+        margin: 18px 0 8px;
+        border: 1px solid var(--sp-border);
+        border-radius: var(--sp-radius);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.86rem;
+        line-height: 1.4;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--sp-border);
+      }
+      thead th {
+        background: var(--sp-surface);
+        color: var(--sp-muted);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      tbody tr:last-child td,
+      tbody tr:last-child th {
+        border-bottom: 0;
+      }
+      tbody th {
+        font-size: inherit;
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--sp-text);
+      }
+      td.nd {
+        color: var(--sp-muted);
+      }
+      tr.pick th,
+      tr.pick td {
+        background: color-mix(in srgb, var(--sp-chart-1) 9%, transparent);
+      }
+      tr.avoid th,
+      tr.avoid td {
+        color: var(--sp-muted);
+      }
+      .tnote {
+        font-size: 0.8rem;
+        color: var(--sp-muted);
+        max-width: 100ch;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid currentColor;
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
+
+      ul.plain,
+      ol.plain {
+        line-height: 1.55;
+        padding-left: 1.3rem;
+      }
+      ul.plain li + li,
+      ol.plain li + li {
+        margin-top: 8px;
+      }
+
+      ol.sources {
+        columns: 2 420px;
+        column-gap: 36px;
+        font-size: 0.78rem;
+        line-height: 1.45;
+        color: var(--sp-muted);
+        padding-left: 1.9rem;
+        margin-top: 18px;
+      }
+      ol.sources li {
+        break-inside: avoid;
+        margin-bottom: 6px;
+        max-width: none;
+        overflow-wrap: anywhere;
+      }
+      ol.sources li:target {
+        color: var(--sp-text);
+        background: var(--sp-surface);
+      }
+      ol.sources a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body class="auto">
+    <main>
+      <p class="kicker">Deep dive · 29 October 2026</p>
+      <h1>Tracking creator bookings</h1>
+      <p class="lede">
+        How to know which creator sent a guest, what they booked and whether they stayed, with about 10 minutes of
+        hotel setup, no system switch, and the guest booking on the hotel's own website.
+      </p>
+      <p class="meta">
+        Follows the market research page, "Creator links for hotels". Five research passes plus spot checks.
+        "(unverified)" means it couldn't be confirmed, and "our reading" marks a conclusion we drew rather than one
+        a source states.
+      </p>
+
+      <section id="short">
+        <h2><span class="n">00</span>The answer in short</h2>
+        <ol class="short">
+          <li>
+            <span><b>Nobody reads every hotel's bookings with zero setup.</b> Google, trivago, Sojern, Triptease,
+              Flip.to and The Guestbook each need either a small step inside the hotel's booking system or a deal with
+              the company that makes it.<sup class="refs"><a href="#s1">1</a>, <a href="#s3">3</a>,
+                <a href="#s8">8</a>, <a href="#s11">11</a>, <a href="#s13">13</a>, <a href="#s16">16</a></sup></span>
+          </li>
+          <li>
+            <span><b>They all assume the stay happened unless the hotel objects.</b> Google gave hotels 45 days after
+              checkout, Sojern closes each month on the 8th, and Awin approves automatically at the end of the
+              window.<sup class="refs"><a href="#s12">12</a>, <a href="#s14">14</a>, <a href="#s17">17</a></sup></span>
+          </li>
+          <li>
+            <span><b>Our version: about 10 minutes, once.</b> The hotel creates one creator rate with one code, not one
+              per creator, and connects us in the one way its system allows. Nothing to do each month.</span>
+          </li>
+          <li>
+            <span><b>The guest's email tells us which creator sent them.</b> The guest unlocks the code on the
+              creator's page with their email, and we match it to the email on the booking. No cookies, which matters
+              in the EU, where affiliate cookies and even tracking links need
+              consent.<sup class="refs"><a href="#s61">61</a>, <a href="#s63">63</a>, <a href="#s64">64</a></sup></span>
+          </li>
+          <li>
+            <span><b>Start without anyone's approval, add one-click connections later.</b> Day one runs on copied
+              booking emails and guests forwarding their confirmation. One-click apps at Mews, Cloudbeds and
+              SiteMinder take weeks to about two months to get
+              approved.<sup class="refs"><a href="#s22">22</a>, <a href="#s27">27</a>, <a href="#s32">32</a>,
+                <a href="#s23">23</a></sup></span>
+          </li>
+        </ol>
+      </section>
+
+      <section id="others">
+        <h2><span class="n">01</span>What everyone else does</h2>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>What the hotel does</th>
+                <th>How the booking is captured</th>
+                <th>How the stay is confirmed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Flip.to</th>
+                <td>Adds one script to every booking-engine page</td>
+                <td>The script recognises dozens of engines and reads booking number, email, dates, total and promo code</td>
+                <td>A hidden image in the hotel's cancellation email reports cancellations when opened<sup class="refs"><a href="#s1">1</a>, <a href="#s2">2</a></sup></td>
+              </tr>
+              <tr>
+                <th>The Guestbook</th>
+                <td>Script, or a plug-in toggle on SiteMinder and Little Hotelier; guests enrol or email their reservation</td>
+                <td>Booking-engine integration, and the guest's email must match the hotel system</td>
+                <td>Front desk approves each stay in a queue, or automatically through Mews, Cloudbeds or OPERA links<sup class="refs"><a href="#s3">3</a>, <a href="#s4">4</a>, <a href="#s5">5</a>, <a href="#s6">6</a>, <a href="#s7">7</a></sup></td>
+              </tr>
+              <tr>
+                <th>Triptease</th>
+                <td>Script on booking pages, ideally through Tag Manager</td>
+                <td>Script</td>
+                <td>Hotel flags cancellations or uploads a PMS export<sup class="refs"><a href="#s8">8</a>, <a href="#s9">9</a></sup></td>
+              </tr>
+              <tr>
+                <th>The Hotels Network</th>
+                <td>Pastes a script ("your IT person, 10 minutes")</td>
+                <td>Script</td>
+                <td class="nd">Not found<sup class="refs"><a href="#s10">10</a></sup></td>
+              </tr>
+              <tr>
+                <th>Sojern</th>
+                <td>Enters Sojern's Tag Manager container in the booking-engine settings</td>
+                <td>Pixel</td>
+                <td>Monthly list; the hotel confirms or gives reasons by the 8th, then it closes<sup class="refs"><a href="#s11">11</a>, <a href="#s12">12</a></sup></td>
+              </tr>
+              <tr>
+                <th>Google Hotel Ads</th>
+                <td>Asks its booking-system company to connect</td>
+                <td>The booking-system company built it once for all its hotels</td>
+                <td>Per-stay commission was "assumed completed" unless reconciled within 45 days; retired in Feb 2025 because it relied on third-party cookies<sup class="refs"><a href="#s13">13</a>, <a href="#s14">14</a>, <a href="#s15">15</a></sup></td>
+              </tr>
+              <tr>
+                <th>trivago</th>
+                <td>Turns it on in its dashboard; trivago detects the partner</td>
+                <td>The booking engine posts bookings, changes and cancellations to trivago's API</td>
+                <td>Charged per completed stay<sup class="refs"><a href="#s16">16</a></sup></td>
+              </tr>
+              <tr>
+                <th>Accor, Awin</th>
+                <td>Tag on the confirmation page</td>
+                <td>Tag</td>
+                <td>Pending until the hotel system confirms the stay; Awin auto-approves at the end of the window<sup class="refs"><a href="#s17">17</a>, <a href="#s18">18</a></sup></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">
+          Two dead ends. Logging in with a hotel staff password and automating the system breaks the terms (Cloudbeds
+          bans robots and password sharing) and runs into two-factor login.<sup class="refs"><a href="#s19">19</a></sup>
+          Unified hotel data hubs such as Hapi (about 15,000 hotels) sell to large groups on custom
+          terms.<sup class="refs"><a href="#s20">20</a></sup>
+        </p>
+      </section>
+
+      <section id="options">
+        <h2><span class="n">02</span>Every way we found, scored</h2>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Way</th>
+                <th>Hotel's work</th>
+                <th>Hotels it reaches</th>
+                <th>Booking and value</th>
+                <th>Cancelled or stayed</th>
+                <th>The catch</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pick">
+                <th>One creator code on the booking<span class="tag">use</span></th>
+                <td>One code-protected rate, about 5 minutes</td>
+                <td>22 of 24 engines checked</td>
+                <td>Needs one of the ways below</td>
+                <td>No</td>
+                <td>It marks the booking as a creator booking; the guest's email says which creator</td>
+              </tr>
+              <tr class="pick">
+                <th>One-click app<span class="tag">use</span></th>
+                <td>2–6 clicks</td>
+                <td>Mews, Cloudbeds, Apaleo, OPERA Cloud, Beds24; SiteMinder Exchange reaches 33 hotel systems</td>
+                <td>Yes</td>
+                <td>Yes</td>
+                <td>Weeks to about 60 days of approval for us, once per system<sup class="refs"><a href="#s23">23</a>, <a href="#s25">25</a>, <a href="#s27">27</a>, <a href="#s32">32</a>, <a href="#s38">38</a>, <a href="#s40">40</a>, <a href="#s41">41</a></sup></td>
+              </tr>
+              <tr class="pick">
+                <th>Copy us on booking emails<span class="tag">use</span></th>
+                <td>About 2 minutes</td>
+                <td>SiteMinder, Little Hotelier, Cloudbeds, Guestline, STAAH, RMS, Beds24, HotelRunner</td>
+                <td>Yes</td>
+                <td>Partly</td>
+                <td>Every system's email looks different; cancellations are often not
+                  emailed<sup class="refs"><a href="#s22">22</a>, <a href="#s30">30</a>, <a href="#s43">43</a>,
+                    <a href="#s48">48</a>, <a href="#s49">49</a>, <a href="#s50">50</a>, <a href="#s51">51</a>, <a href="#s52">52</a></sup></td>
+              </tr>
+              <tr class="pick">
+                <th>Guest forwards the confirmation<span class="tag">use</span></th>
+                <td>None; the desk scans a QR code at check-in</td>
+                <td>Every hotel</td>
+                <td>Yes</td>
+                <td>Yes, by the scan</td>
+                <td>Not every guest claims: 47% never claimed an earned rebate in one field study; we estimate 50–75% here
+                  with reminders<sup class="refs"><a href="#s7">7</a>, <a href="#s65">65</a>, <a href="#s66">66</a></sup></td>
+              </tr>
+              <tr>
+                <th>"Sign in with Google" tag install</th>
+                <td>About 5 clicks</td>
+                <td>Engines with a hotel Tag Manager slot, about 4 in 10</td>
+                <td>Yes, where the engine reports the booking (Cloudbeds includes the promo
+                  code)<sup class="refs"><a href="#s31">31</a></sup></td>
+                <td>No</td>
+                <td>Google app review (about 2–3 weeks); the person needs Publish rights; EU visitors who refuse cookies
+                  are lost<sup class="refs"><a href="#s56">56</a>, <a href="#s57">57</a>, <a href="#s58">58</a>,
+                    <a href="#s59">59</a>, <a href="#s60">60</a></sup></td>
+              </tr>
+              <tr>
+                <th>Monthly report upload</th>
+                <td>About 5 minutes a month</td>
+                <td>Every hotel</td>
+                <td>Yes</td>
+                <td>Yes</td>
+                <td>Manual every month; only a last resort</td>
+              </tr>
+              <tr>
+                <th>Read the hotel's inbox</th>
+                <td>About 2 minutes</td>
+                <td>Hotels on Gmail or Outlook</td>
+                <td>Yes</td>
+                <td>Partly</td>
+                <td>Gmail requires a yearly security audit; Microsoft often needs admin
+                  consent<sup class="refs"><a href="#s67">67</a>, <a href="#s68">68</a></sup></td>
+              </tr>
+              <tr class="avoid">
+                <th>Staff login plus automation</th>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td>Breaks the terms and two-factor login blocks it<sup class="refs"><a href="#s19">19</a></sup></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="design">
+        <h2><span class="n">03</span>The design we recommend</h2>
+        <ol class="flow" aria-label="How a creator booking flows">
+          <li>
+            <b>Creator shares a link</b>
+            It opens a page for that hotel with the creator's perk, for example free breakfast.
+          </li>
+          <li>
+            <b>Guest gets the code</b>
+            They type their email and get the code, also by email. A button opens the hotel's own booking page with
+            the dates and code filled in.
+          </li>
+          <li>
+            <b>Guest books on the hotel's page</b>
+            The code unlocks the creator rate, so the booking carries it.
+          </li>
+          <li>
+            <b>We hear about the booking</b>
+            Through the hotel's connection: the app, copied emails, the tag, or the guest's forward. The email tells us
+            the creator.
+          </li>
+          <li>
+            <b>After the stay, money moves</b>
+            14 days after checkout it's approved unless the hotel flagged a cancellation or no-show. We bill the hotel
+            monthly and pay the creator.
+          </li>
+        </ol>
+
+        <h3>Setup by booking system</h3>
+        <p>
+          The hotel types in its website, we find its booking system from the Book button, and it sees only the two
+          steps for that system, with screenshots. A test booking confirms everything works.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Hotel's system</th>
+                <th>Step 1: the code</th>
+                <th>Step 2: the connection</th>
+                <th>Cancelled or stayed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Mews</th>
+                <td>We create codes after it connects<sup class="refs"><a href="#s34">34</a>, <a href="#s35">35</a></sup></td>
+                <td>Marketplace subscription<sup class="refs"><a href="#s33">33</a></sup></td>
+                <td>Automatic<sup class="refs"><a href="#s36">36</a></sup></td>
+              </tr>
+              <tr>
+                <th>Cloudbeds</th>
+                <td>Promo code on a creator rate plan<sup class="refs"><a href="#s29">29</a></sup></td>
+                <td>Marketplace "Connect app"<sup class="refs"><a href="#s28">28</a></sup></td>
+                <td>Automatic</td>
+              </tr>
+              <tr>
+                <th>Apaleo</th>
+                <td>Promo code</td>
+                <td>Store "Connect"<sup class="refs"><a href="#s38">38</a></sup></td>
+                <td>Automatic<sup class="refs"><a href="#s39">39</a></sup></td>
+              </tr>
+              <tr>
+                <th>OPERA Cloud</th>
+                <td>Promotion code</td>
+                <td>Partner connection in Oracle's portal<sup class="refs"><a href="#s40">40</a></sup></td>
+                <td>Automatic</td>
+              </tr>
+              <tr>
+                <th>Beds24</th>
+                <td>Paste our code list<sup class="refs"><a href="#s42">42</a></sup></td>
+                <td>Marketplace, one click<sup class="refs"><a href="#s41">41</a></sup></td>
+                <td>Automatic</td>
+              </tr>
+              <tr>
+                <th>WebHotelier</th>
+                <td>We create codes by API<sup class="refs"><a href="#s45">45</a></sup></td>
+                <td>API account</td>
+                <td>Webhooks<sup class="refs"><a href="#s44">44</a></sup></td>
+              </tr>
+              <tr>
+                <th>SiteMinder, Little Hotelier</th>
+                <td>Promo code that unlocks the creator rate<sup class="refs"><a href="#s21">21</a></sup></td>
+                <td>Our address in "Reservation confirmation CC e-mail"; SiteMinder Exchange later, which SiteMinder
+                  switches on per hotel<sup class="refs"><a href="#s22">22</a>, <a href="#s52">52</a>, <a href="#s24">24</a>,
+                    <a href="#s26">26</a></sup></td>
+                <td>Assumed unless flagged</td>
+              </tr>
+              <tr>
+                <th>Guestline, STAAH, RMS, HotelRunner</th>
+                <td>Rate access or promo code<sup class="refs"><a href="#s47">47</a></sup></td>
+                <td>Our address on booking notifications<sup class="refs"><a href="#s48">48</a>, <a href="#s49">49</a>, <a href="#s50">50</a>, <a href="#s51">51</a></sup></td>
+                <td>Assumed unless flagged</td>
+              </tr>
+              <tr>
+                <th>SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity</th>
+                <td>Promo code</td>
+                <td>"Sign in with Google" tag install, if the engine reports bookings to Google Analytics (check per
+                  engine)</td>
+                <td>Assumed unless flagged</td>
+              </tr>
+              <tr>
+                <th>Lodgify, Guesty, Hostaway</th>
+                <td>Promotion or coupon<sup class="refs"><a href="#s53">53</a></sup></td>
+                <td>Paste an API key<sup class="refs"><a href="#s54">54</a>, <a href="#s55">55</a></sup></td>
+                <td>Webhooks</td>
+              </tr>
+              <tr>
+                <th>Anything else</th>
+                <td>Promo code</td>
+                <td>Guest forwards the confirmation for the perk</td>
+                <td>QR scan at check-in</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">
+          Mews can't email outside addresses and sends no cancellation emails, so Mews hotels need the app.
+          Where codes can be created automatically (Mews, WebHotelier, Beds24, Mirai), each creator can get their own
+          code and the email step can be skipped.<sup class="refs"><a href="#s37">37</a>, <a href="#s46">46</a></sup>
+        </p>
+      </section>
+
+      <section id="consent">
+        <h2><span class="n">04</span>Why the design avoids cookies</h2>
+        <ul class="plain">
+          <li>
+            France's regulator says cookies used to pay affiliates are not exempt from consent, and France's top court
+            upheld that in 2022. The UK regulator says no advertising purpose is exempt, affiliate tracking
+            included.<sup class="refs"><a href="#s61">61</a>, <a href="#s62">62</a>, <a href="#s63">63</a></sup>
+          </li>
+          <li>
+            The EU's data protection board says even tracking links count, not just
+            cookies.<sup class="refs"><a href="#s64">64</a></sup> So in Europe a tag only sees guests who accept
+            cookies.
+          </li>
+          <li>
+            Our design stores nothing on the guest's device. The guest gives us their email to get a perk they asked
+            for, and we match it on our servers against the hotel's booking data. That's our reading, not legal advice;
+            a lawyer should check it before launch.
+          </li>
+        </ul>
+      </section>
+
+      <section id="build">
+        <h2><span class="n">05</span>What to build first</h2>
+        <ol class="plain">
+          <li>
+            <b>Works for almost every hotel without anyone's approval:</b> the perk page with the email step, links
+            that fill in the code, the setup wizard, reading copied booking emails with AI, guest forwarding,
+            approval 14 days after checkout, hotel billing and creator payouts.
+          </li>
+          <li>
+            <b>Apply now, because approvals take weeks:</b> Mews (48-hour demo plus a 2-week pilot), Cloudbeds (2–4
+            weeks after a queue), Apaleo, and SiteMinder Exchange (about 60 days, then 33 hotel
+            systems).<sup class="refs"><a href="#s32">32</a>, <a href="#s27">27</a>, <a href="#s23">23</a>,
+              <a href="#s25">25</a></sup>
+          </li>
+          <li>
+            <b>Google app review</b> for the "Sign in with Google" tag install, about 2–3
+            weeks.<sup class="refs"><a href="#s60">60</a></sup>
+          </li>
+        </ol>
+
+        <h3>What Mews and Cloudbeds need from us</h3>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Mews</th>
+                <th>Cloudbeds</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Start</th>
+                <td>Sign up for a partner ID, then a short form: which API, public or private, the pilot hotel, our
+                  timeline<sup class="refs"><a href="#s70">70</a></sup></td>
+                <td>Request a test account. Their partner team must approve the idea, and we sign their connectivity
+                  agreement (sometimes an NDA)<sup class="refs"><a href="#s69">69</a>, <a href="#s27">27</a></sup></td>
+              </tr>
+              <tr>
+                <th>Build</th>
+                <td>On Mews' demo system, with demo logins</td>
+                <td>On the test account. Anything outside their standard use cases needs their OK by email</td>
+              </tr>
+              <tr>
+                <th>Before the test</th>
+                <td>A certification form with technical and marketing details, which API calls we use and how often</td>
+                <td>App page, a published help article, marketing material in every language we support, only the
+                  permissions we need</td>
+              </tr>
+              <tr>
+                <th>Test</th>
+                <td>Run the app for 48 hours on the demo system "as if it is being used at a real
+                  property"<sup class="refs"><a href="#s32">32</a></sup></td>
+                <td>A 60-minute call: sign-in flow, every API call, connect and disconnect</td>
+              </tr>
+              <tr>
+                <th>Pilot</th>
+                <td>1 real Mews hotel for 2 weeks</td>
+                <td>5 real Cloudbeds hotels for 2–4 weeks. The app stays hidden, and we can't promote it until the
+                  pilot ends</td>
+              </tr>
+              <tr>
+                <th>Cost</th>
+                <td>No fee mentioned</td>
+                <td>No fee; the API terms charge partners nothing<sup class="refs"><a href="#s71">71</a></sup></td>
+              </tr>
+              <tr>
+                <th>After launch</th>
+                <td>Mews watches the integration</td>
+                <td>Fix urgent problems the same working day and answer questions within 24 hours</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tnote">The hardest part is the pilot: we have to bring one Mews hotel and five Cloudbeds hotels ourselves.</p>
+      </section>
+
+      <section id="risks">
+        <h2><span class="n">06</span>Risks</h2>
+        <ul class="plain">
+          <li>The guest books with a different email. Match on name and dates; if that fails, no creator gets it.</li>
+          <li>The code leaks to coupon sites. The hotel gives perks to guests no creator sent. Unmatched bookings show it, and the code can be changed.</li>
+          <li>Copied emails look different in every system. Test each system with a real booking before onboarding hotels on it.</li>
+          <li>Cancellations made inside the hotel system may never email us. The 14-day window and the hotel's flag button cover it.</li>
+          <li>The email step loses some guests. Test with and without it, and skip it where each creator can get their own code.</li>
+        </ul>
+      </section>
+
+      <section id="sources">
+        <h2><span class="n">07</span>Sources</h2>
+        <ol class="sources">
+          <li id="s1"><a href="https://docs.flip.to/docs/integrations/booking-engines/set-up-your-booking-engine">Flip.to: set up your booking engine</a></li>
+          <li id="s2"><a href="https://docs.flip.to/docs/integrations/email-marketing/snippets/cancellation-email">Flip.to: cancellation email snippet</a></li>
+          <li id="s3"><a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/29565280846619-The-Guestbook-integration-for-Booking-Engine-Plus">Cloudbeds: The Guestbook integration</a></li>
+          <li id="s4"><a href="https://hotelhelp.theguestbook.com/en/what-makes-a-stay-eligible-for-rewards-through-the-guestbook-program">The Guestbook: eligible stays</a></li>
+          <li id="s5"><a href="https://hotelhelp.theguestbook.com/en/folioless-approval-process">The Guestbook: stay approval</a></li>
+          <li id="s6"><a href="https://hotelhelp.theguestbook.com/en/mews-pms-integration-automated-reservation-processing">The Guestbook: Mews automation</a></li>
+          <li id="s7"><a href="https://hotelhelp.theguestbook.com/en/guestbook-rewards-operations-manual">The Guestbook: operations manual</a></li>
+          <li id="s8"><a href="https://help.triptease.com/en/articles/1652759-what-is-a-web-script">Triptease: web script</a></li>
+          <li id="s9"><a href="https://help.triptease.com/en/articles/3781507-meta-billing-reporting-pps-cancellations">Triptease: pay-per-stay cancellations</a></li>
+          <li id="s10"><a href="https://thehotelsnetwork.com/">The Hotels Network</a></li>
+          <li id="s11"><a href="https://portalsupport.sojern.com/hc/en-us/articles/29862998992276-Reconciliation-Overview">Sojern: reconciliation</a></li>
+          <li id="s12"><a href="https://portalsupport.sojern.com/hc/en-us/articles/17731370607892-Finalizing-your-Bookings-Report">Sojern: finalising the bookings report</a></li>
+          <li id="s13"><a href="https://support.google.com/hotelprices/answer/11946931">Google Hotel Center: connectivity partners</a></li>
+          <li id="s14"><a href="https://support.google.com/google-ads/answer/10639619">Google Ads: per-stay reconciliation</a></li>
+          <li id="s15"><a href="https://searchengineland.com/google-hotel-ads-commission-bidding-sunset-deadline-extended-445178">Search Engine Land: commission bidding sunset</a></li>
+          <li id="s16"><a href="https://developer.trivago.com/conversiontracking/conversion-api.html">trivago: Conversion API</a></li>
+          <li id="s17"><a href="https://help.awin.com/docs/auto-validation">Awin: auto-validation</a></li>
+          <li id="s18"><a href="https://all.accor.com/a/content/dam/all/global-marketing/brand-experience/partnership/contract/msa_d_0000004.pdf">Accor affiliate contract</a></li>
+          <li id="s19"><a href="https://www.cloudbeds.com/terms/">Cloudbeds terms</a></li>
+          <li id="s20"><a href="https://stayhapi.com/product/hapi-connectivity">Hapi connectivity</a></li>
+          <li id="s21"><a href="https://help-platform.siteminder.com/en/articles/8673547-add-restrictions-to-your-promo-codes">SiteMinder: promo code restrictions</a></li>
+          <li id="s22"><a href="https://help-platform.siteminder.com/en/articles/8674043-configure-emails-and-notifications-in-direct-booking">SiteMinder: direct booking emails</a></li>
+          <li id="s23"><a href="https://developer.siteminder.com/get-started/partner-lifecycle/integration-process.md">SiteMinder: partner integration process</a></li>
+          <li id="s24"><a href="https://developer.siteminder.com/smx-api/reference/reservations.md">SiteMinder Exchange: reservations</a></li>
+          <li id="s25"><a href="https://developer.siteminder.com/smx-api/additional-resources/reference-tables/property-publishers.md">SiteMinder Exchange: systems that publish bookings</a></li>
+          <li id="s26"><a href="https://developer.siteminder.com/smx-api/additional-resources/activation-and-deactivation.md">SiteMinder Exchange: activation</a></li>
+          <li id="s27"><a href="https://developers.cloudbeds.com/docs/integration-guide">Cloudbeds: integration guide</a></li>
+          <li id="s28"><a href="https://developers.cloudbeds.com/docs/user-authorization-flow-options">Cloudbeds: authorisation flow</a></li>
+          <li id="s29"><a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/217997458-Attach-a-promo-code-to-a-rate-plan-or-package-in-Cloudbeds-PMS">Cloudbeds: promo code on a rate plan</a></li>
+          <li id="s30"><a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/115002546514-Manage-System-Notification-Preferences-in-Cloudbeds-PMS">Cloudbeds: notification recipients</a></li>
+          <li id="s31"><a href="https://myfrontdesk.cloudbeds.com/hc/en-us/articles/43914021209627-Google-Analytics-Events-in-Cloudbeds-Booking-Engine">Cloudbeds: booking engine analytics events</a></li>
+          <li id="s32"><a href="https://help.mews.com/s/article/connector-api-certification-what-to-expect?language=en_US">Mews: certification</a></li>
+          <li id="s33"><a href="https://help.mews.com/s/article/connector-api-integrations-onboarding-mutual-customers?language=en_US">Mews: onboarding shared customers</a></li>
+          <li id="s34"><a href="https://docs.mews.com/connector-api/operations/vouchers">Mews: vouchers API</a></li>
+          <li id="s35"><a href="https://docs.mews.com/connector-api/operations/vouchercodes">Mews: voucher codes API</a></li>
+          <li id="s36"><a href="https://docs.mews.com/connector-api/operations/reservations">Mews: reservations API</a></li>
+          <li id="s37"><a href="https://help.mews.com/s/article/set-up-notifications-and-email-notifications">Mews: notifications</a></li>
+          <li id="s38"><a href="https://apaleo.dev/guides/oauth-connection/create-landing-page.html">Apaleo: store connection</a></li>
+          <li id="s39"><a href="https://api.apaleo.com/swagger/booking-v1/swagger.json">Apaleo: booking API</a></li>
+          <li id="s40"><a href="https://docs.oracle.com/en/industries/hospitality/integration-platform/ohipu/c_faqs.htm">Oracle OHIP: FAQ</a></li>
+          <li id="s41"><a href="https://wiki.beds24.com/index.php/API_V2.0">Beds24: API v2</a></li>
+          <li id="s42"><a href="https://wiki.beds24.com/index.php/Voucher_Codes">Beds24: voucher codes</a></li>
+          <li id="s43"><a href="https://wiki.beds24.com/index.php/Host_Notifications">Beds24: host notifications</a></li>
+          <li id="s44"><a href="https://docs.webhotelier.net/integration-api-booking-push">WebHotelier: booking push</a></li>
+          <li id="s45"><a href="https://docs.webhotelier.net/integration-api-voucher-code">WebHotelier: voucher code API</a></li>
+          <li id="s46"><a href="https://www.mirai.com/blog/now-you-can-manage-promo-codes-travel-agencies-and-companies-for-your-entire-hotel-chain/">Mirai: bulk promo codes</a></li>
+          <li id="s47"><a href="https://help-guestline.theaccessgroup.com/en/articles/13117152-guestline-direct-booking-manager-create-a-rate-access-code-or-promo-code">Guestline: rate access code</a></li>
+          <li id="s48"><a href="https://help-guestline.theaccessgroup.com/en/articles/13116871-guestline-distribution-hub-enable-add-recipients-and-disable-distribution-hub-notification-emails">Guestline: notification recipients</a></li>
+          <li id="s49"><a href="https://help-staah.theaccessgroup.com/en/articles/12129441-view-your-booking-list">STAAH: reservation email</a></li>
+          <li id="s50"><a href="https://support.rmscloud.com/hc/en-gb/articles/12304953556879-Online-Options-Notifications-Tab">RMS Cloud: notifications</a></li>
+          <li id="s51"><a href="https://support.hotelrunner.com/en/update-contact-email/?p=949">HotelRunner: contact emails</a></li>
+          <li id="s52"><a href="https://helpcentre.littlehotelier.com/en/articles/8947420-add-property-details">Little Hotelier: property details</a></li>
+          <li id="s53"><a href="https://help.lodgify.com/hc/en-us/articles/360008062254">Lodgify: affiliate promotions</a></li>
+          <li id="s54"><a href="https://open-api-docs.guesty.com/docs/quick-start-guide.md">Guesty: Open API</a></li>
+          <li id="s55"><a href="https://api.hostaway.com/documentation">Hostaway: API</a></li>
+          <li id="s56"><a href="https://developers.google.com/tag-platform/tag-manager/api/v2/authorization">Google Tag Manager API: authorisation</a></li>
+          <li id="s57"><a href="https://developers.google.com/tag-platform/tag-manager/api/reference/rest/v2/accounts.containers.versions/publish">Google Tag Manager API: publish</a></li>
+          <li id="s58"><a href="https://support.google.com/tagmanager/answer/6107011">Google Tag Manager: user permissions</a></li>
+          <li id="s59"><a href="https://learn.microsoft.com/en-us/clarity/third-party-integrations/google-tag-manager">Microsoft Clarity: Tag Manager integration</a></li>
+          <li id="s60"><a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification">Google: sensitive scope verification</a></li>
+          <li id="s61"><a href="https://cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/FAQ">CNIL: cookies FAQ</a></li>
+          <li id="s62"><a href="https://www.conseil-etat.fr/fr/arianeweb/CE/decision/2022-04-08/452668">Conseil d'État, 8 April 2022, no. 452668</a></li>
+          <li id="s63"><a href="https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/">ICO: storage and access exceptions</a></li>
+          <li id="s64"><a href="https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf">EDPB Guidelines 2/2023 on Art. 5(3) ePrivacy</a></li>
+          <li id="s65"><a href="https://archive.news.ufl.edu/articles/2004/06/redemption-of-mail-in-rebates-declines-with-increased-time-allowance.html">University of Florida: rebate redemption study</a></li>
+          <li id="s66"><a href="https://econpapers.repec.org/RePEc:aea:aejpol:v:17:y:2025:i:2:p:30-59">AEJ: Policy (2025), rebate field experiments</a></li>
+          <li id="s67"><a href="https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies">Microsoft: app consent policies</a></li>
+          <li id="s68"><a href="https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification">Google: restricted scope verification</a></li>
+          <li id="s69"><a href="https://developers.cloudbeds.com/docs/getting-started-as-a-partner-in-5-steps">Cloudbeds: getting started as a partner</a></li>
+          <li id="s70"><a href="https://docs.mews.com/getting-started/your-journey">Mews: partner journey</a></li>
+          <li id="s71"><a href="https://www.cloudbeds.com/terms/api/">Cloudbeds: API terms</a></li>
+        </ol>
+      </section>
+    </main>
+  </body>
+</html>

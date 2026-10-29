@@ -1,0 +1,22 @@
+# Creator Links (working name)
+
+Affiliate links and codes so creators earn commission on hotel bookings made directly on the hotel's own website. Read [docs/strategy.md](docs/strategy.md) first: it holds every decision made so far.
+
+## Working with Flamur
+
+- Answer in short, plain English: 2–4 sentences, then one yes/no question in everyday words.
+- Explaining a plan is not a go. Build only after an explicit yes.
+- When a decision changes, update docs/strategy.md.
+
+## Linear
+
+Not set up yet. This project will get its own Linear workspace; never file its work in the Vayada workspace.
+
+## Rules
+
+- This is not Vayada: no Vayada code, data, accounts or Linear workspace. Everything starts from scratch.
+- The guest always books on the hotel's own website. Don't bring back our own booking page or an extra sales channel; that was rejected.
+- Hotel setup stays at about 10 minutes, once, without switching PMS, channel manager or booking engine.
+- Never log in to a hotel's system with staff passwords or automate it: it breaks the vendors' terms.
+- API keys go into the macOS Keychain with `~/toolbox/secrets/set-key NAME`, never into files or chat.
+- The research pages are Superset pages with their source in docs/research/. Republish one with `superset pages publish <file> --page <id>`; the ids are in docs/strategy.md.
