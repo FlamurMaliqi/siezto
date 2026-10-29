@@ -10,7 +10,7 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 
 ## Linear
 
-Not set up yet. This project will get its own Linear workspace; never file its work in the Vayada workspace.
+Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. CRE-1 to CRE-4 are Linear's own sample tickets. Never file this project's work in the Vayada workspace.
 
 ## Rules
 
