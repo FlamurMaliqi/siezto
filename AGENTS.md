@@ -5,7 +5,9 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 ## Working with Flamur
 
 - Answer in short, plain English: 2–4 sentences, then one yes/no question in everyday words.
+- Flamur often replies "explain simpler". Use one idea per sentence, no jargon, and at most four one-line steps.
 - Explaining a plan is not a go. Build only after an explicit yes.
+- Documents for other people go on Superset pages (`superset pages publish`), not Claude artifacts.
 - When a decision changes, update docs/strategy.md and the Linear project overview.
 
 ## Linear
