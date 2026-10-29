@@ -6,11 +6,15 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 
 - Answer in short, plain English: 2–4 sentences, then one yes/no question in everyday words.
 - Explaining a plan is not a go. Build only after an explicit yes.
-- When a decision changes, update docs/strategy.md.
+- When a decision changes, update docs/strategy.md and the Linear project overview.
 
 ## Linear
 
-Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. CRE-1 to CRE-4 are Linear's own sample tickets. Never file this project's work in the Vayada workspace.
+Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. Never file this project's work in the Vayada workspace.
+
+- The project "First hotels" holds the plan (its overview is the text of docs/strategy.md) and the tasks CRE-5 to CRE-17.
+- CRE-5, the perk page, is the first build and waits for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
+- CRE-1 to CRE-4 are Linear's own sample tickets.
 
 ## Rules
 

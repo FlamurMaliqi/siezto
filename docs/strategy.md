@@ -1,6 +1,6 @@
 # Strategy
 
-Settled with Flamur on 2026-10-29. When a decision changes, update this file.
+Settled with Flamur on 2026-10-29. When a decision changes, update this file and the overview of the "First hotels" project in Linear.
 
 ## The idea
 
@@ -29,7 +29,7 @@ This is a separate venture. It uses no Vayada code, data or accounts, and it sta
 2. A creator shares a link. It opens a page for that hotel with the creator's perk.
 3. The guest types their email and gets the code, also by email.
 4. A button opens the hotel's own booking page with the dates and the code filled in. The code unlocks the creator rate, so the booking carries it.
-5. We hear about the booking through one connection for that hotel's system (table below). The guest's email tells us which creator sent them.
+5. We hear about the booking through one connection for that hotel's system (list below). The guest's email tells us which creator sent them.
 6. The commission is approved 14 days after checkout, unless the hotel flagged a cancellation or no-show.
 7. We bill the hotel monthly and pay the creator.
 
@@ -37,17 +37,17 @@ Setup: the hotel types in its website, we find its booking system from its Book 
 
 Where codes can be created automatically (Mews, WebHotelier, Beds24, Mirai), each creator can get their own code and the email step can be skipped.
 
-| Hotel's system | How we hear about bookings | Cancelled or stayed |
-| --- | --- | --- |
-| Mews | Marketplace app (Mews can't email outside addresses) | Automatic |
-| Cloudbeds | Marketplace "Connect app" | Automatic |
-| Apaleo, OPERA Cloud, Beds24 | Their app store or partner connection | Automatic |
-| WebHotelier | API account and webhooks | Automatic |
-| SiteMinder, Little Hotelier | Our address in "Reservation confirmation CC e-mail"; SiteMinder Exchange later | Assumed unless flagged |
-| Guestline, STAAH, RMS, HotelRunner | Our address on booking notifications | Assumed unless flagged |
-| SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity | Tag installed through "Sign in with Google", if the engine reports bookings to Google Analytics | Assumed unless flagged |
-| Lodgify, Guesty, Hostaway | Paste an API key | Webhooks |
-| Anything else | The guest forwards their confirmation to get the perk | The desk scans a QR code at check-in |
+How we hear about bookings, per system:
+
+- **Mews:** its marketplace app, because Mews can't email outside addresses. Stays and cancellations come in automatically.
+- **Cloudbeds:** its marketplace "Connect app". Automatic.
+- **Apaleo, OPERA Cloud, Beds24:** their app store or partner connection. Automatic.
+- **WebHotelier:** an API account and webhooks. Automatic.
+- **SiteMinder, Little Hotelier:** our address in "Reservation confirmation CC e-mail", and SiteMinder Exchange later. Stays are assumed unless the hotel flags them.
+- **Guestline, STAAH, RMS, HotelRunner:** our address on booking notifications. Assumed unless flagged.
+- **SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity:** a tag installed through "Sign in with Google", if the engine reports bookings to Google Analytics. Assumed unless flagged.
+- **Lodgify, Guesty, Hostaway:** the hotel pastes an API key, and webhooks tell us the rest.
+- **Anything else:** the guest forwards their confirmation to get the perk, and the desk scans a QR code at check-in.
 
 Every big player assumes the stay happened unless the hotel objects: Google gave hotels 45 days, Sojern closes each month on the 8th, Awin approves automatically.
 
