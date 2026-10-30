@@ -2,11 +2,20 @@
 
 Settled with Flamur on 2026-10-29. When a decision changes, update this file and the overview of the "First hotels" project in Linear.
 
+## Changes since 2026-10-29 (not final)
+
+From the planning chat on 2026-10-30. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
+
+- **Start small.** Flamur doesn't want to cover 100% of hotels at first. Start with the easiest way to hear about bookings and grow from there.
+- **Vayada.** Flamur said it doesn't make sense to keep Creator Links and Vayada separate right now. What that covers (code, company, Linear) isn't decided yet. Vayada's marketplace is completely removed, so Vayada has no creators. Some hotels use Vayada's booking page today.
+- **Recommended first step (not approved):** start with the hotels on Vayada's booking page. The guest still books on the hotel's own booking page, we see every booking and cancellation without anyone's approval, and those hotels can be the pilots. Mews comes next for hotels outside Vayada (1 pilot hotel, a code per creator), then the other ways.
+- **App stores checked:** none of the 1,009 Mews apps or 502 Cloudbeds apps pays creators for bookings on the hotel's own website. ddriftt (Mews) comes closest, but its guests book on the creator's page.
+
 ## The idea
 
 Creators and influencers share a link or code. When a guest books directly on the hotel's own website, the creator earns a commission. "Creator Links" is a working name.
 
-This is a separate venture. It uses no Vayada code, data or accounts, and it starts from scratch.
+This started as a separate venture with no Vayada code, data or accounts. On 2026-10-30 Flamur said it doesn't make sense to keep it separate right now (see above).
 
 ## Must-haves
 
@@ -84,7 +93,7 @@ The hardest part is the pilot: we have to bring one Mews hotel and five Cloudbed
 
 - Creators already earn from hotel bookings, almost only through OTAs: Expedia up to 4% (7 days, same device), Agoda 4% capped at $10, Trip.com up to 7%, TikTok Go about 5%. Hotels pay Booking.com 15%, or 18% as "Preferred".
 - Stay22 is the biggest creator travel tool: $122M raised in Feb 2026, 5,500+ creators, over $1B booked in 2025. It sends guests to OTAs only.
-- Closest rivals: Wink (an extra channel in 11 channel managers, bookings on Wink's own page, 10% to the creator and about 15% in total), Hoteliate (the same pitch, names only two connected systems), ShopMy (chains and selected boutique hotels, 5–15%) and Fora (creators become travel agents).
+- Closest rivals: Wink (an extra channel in 11 channel managers, bookings on Wink's own page, 10% to the creator and about 15% in total), Hoteliate (the same pitch, names only two connected systems), ShopMy (chains and selected boutique hotels, 5–15%), Fora (creators become travel agents) and ddriftt (in the Mews app store: creators share hotel links, guests book on the creator's page and the booking lands in Mews; 15% reported, unconfirmed).
 - Watch: Cloudbeds already charges commission on direct bookings its marketing brings in, and Clock PMS+ has influencer codes.
 - Why hotels care: direct bookings average $516 against $312 on OTAs, and direct guests cancel half as often (10.6% against 21.8%). OTAs took 63.4% of independent hotels' bookings in 2025.
 - Example: a hotel paying 10% on completed stays (8% to the creator, 2% to us) still pays 5 points less than Booking.com's standard rate.
@@ -104,6 +113,10 @@ The hardest part is the pilot: we have to bring one Mews hotel and five Cloudbed
 - Do we bring the creators (a marketplace), or does each hotel bring its own (software)? Could Fluencify's creators seed the first hotels?
 - What do we charge: a share of each stay, a monthly fee, or both?
 - Which hotels can be the pilots?
+- Start with the hotels on Vayada's booking page?
+- What does "not separate from Vayada" cover: code, company, Linear?
+- Where do the creators come from, now that Vayada's marketplace is gone?
+- Our own booking page as an extra channel next to the hotel's website: later, or never?
 
 ## Research
 
@@ -111,3 +124,4 @@ Both pages were written on 2026-10-29. Where they differ, the tracking page is n
 
 - Market research: https://app.superset.sh/page/creator-links-for-hotels-ea1ksp (page id `2f3d7cbf-d7bc-47ba-b528-fdfbb1a98f6b`, source [research/creator-links-for-hotels.html](research/creator-links-for-hotels.html))
 - Tracking deep dive: https://app.superset.sh/page/tracking-creator-bookings-g62lgq (page id `874b0418-8c40-4de6-9d6d-b27bca301afd`, source [research/tracking-creator-bookings.html](research/tracking-creator-bookings.html))
+- App store scan, 2026-10-30: every app in the Mews and Cloudbeds stores, in [research/mews-cloudbeds-app-store-scan-2026-10-30.csv](research/mews-cloudbeds-app-store-scan-2026-10-30.csv). Findings are in the planning notes.
