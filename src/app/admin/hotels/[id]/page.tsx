@@ -3,14 +3,24 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses } from "@/db/schema";
-import { bookingSystems } from "@/lib/booking-systems";
+import { bookingSystems, connectorFor } from "@/lib/booking-systems";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
+import { getConnection } from "@/server/connections";
 import { listCreators } from "@/server/creators";
 import { getHotel } from "@/server/hotels";
 import { listCodesForHotel, listLinksForHotel } from "@/server/links";
 import { publicBaseUrl } from "@/server/public-url";
-import { addBookingAction, addCreatorToHotelAction, replaceCodeAction, setBookingStatusAction } from "../../actions";
+import {
+  addBookingAction,
+  addCreatorToHotelAction,
+  catchUpAction,
+  connectAction,
+  disconnectAction,
+  replaceCodeAction,
+  sendCodesAction,
+  setBookingStatusAction,
+} from "../../actions";
 import { ErrorNote } from "../../error-note";
 
 const statusLabels: Record<BookingStatus, string> = {
@@ -19,6 +29,9 @@ const statusLabels: Record<BookingStatus, string> = {
   no_show: "No-show",
   checked_out: "Checked out",
 };
+
+const timeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const formatTime = (time: Date) => `${timeFormat.format(time)} UTC`;
 
 const statusOptions = bookingStatuses.map((status) => (
   <option key={status} value={status}>
@@ -39,15 +52,19 @@ export default async function HotelPage({
   const hotel = await getHotel(db, id);
   if (!hotel) notFound();
 
-  const [links, codes, bookings, creators, baseUrl] = await Promise.all([
+  const [links, codes, bookings, creators, baseUrl, hotelConnection] = await Promise.all([
     listLinksForHotel(db, hotel.id),
     listCodesForHotel(db, hotel.id),
     listBookingsForHotel(db, hotel.id),
     listCreators(db),
     publicBaseUrl(),
+    getConnection(db, hotel.id),
   ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
   const systemLabel = bookingSystems[hotel.bookingSystem]?.label ?? hotel.bookingSystem;
+  const canConnect = connectorFor(hotel.bookingSystem) !== null;
+  const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
+  const codesToSend = connected && links.some((link) => link.code && !link.codeSent);
 
   return (
     <main>
@@ -61,11 +78,54 @@ export default async function HotelPage({
       </p>
       <ErrorNote message={error} />
 
+      <h2>{systemLabel} connection</h2>
+      {connected ? (
+        <>
+          <p>
+            Connected to {hotelConnection.externalHotelName} since {formatTime(hotelConnection.connectedAt)}. Creator
+            Links makes this hotel&apos;s codes in {systemLabel}, and {systemLabel} reports the bookings that use them.
+          </p>
+          <p className="note">Bookings are in up to {formatTime(hotelConnection.caughtUpAt)}.</p>
+          <div className="buttons">
+            <form action={catchUpAction.bind(null, hotel.id)}>
+              <button>Check for missed bookings</button>
+            </form>
+            <form action={disconnectAction.bind(null, hotel.id)}>
+              <button>Disconnect</button>
+            </form>
+          </div>
+        </>
+      ) : canConnect ? (
+        <>
+          <p className="note">
+            {hotelConnection?.disconnectedAt
+              ? `Disconnected on ${formatTime(hotelConnection.disconnectedAt)}, so its codes stopped working in ${systemLabel}. `
+              : ""}
+            Connect once, and Creator Links makes the codes in {systemLabel} and hears about the bookings by itself.
+          </p>
+          <form action={connectAction.bind(null, hotel.id)}>
+            <button>Connect {systemLabel}</button>
+          </form>
+        </>
+      ) : (
+        <p className="note">The {systemLabel} connection isn&apos;t set up on this server. Its settings are in .env.example.</p>
+      )}
+
       <h2>Creators</h2>
-      <p className="note">
-        Until the {systemLabel} connection exists, also make each code on the hotel&apos;s Promos page in {systemLabel},
-        with {hotel.discountPercent}% off.
-      </p>
+      {!connected && (
+        <p className="note">
+          Until the hotel is connected, also make each code on the hotel&apos;s Promos page in {systemLabel}, with{" "}
+          {hotel.discountPercent}% off.
+        </p>
+      )}
+      {codesToSend && (
+        <div className="buttons">
+          <p className="note">Some codes aren&apos;t in {systemLabel} yet.</p>
+          <form action={sendCodesAction.bind(null, hotel.id)}>
+            <button>Send codes to {systemLabel}</button>
+          </form>
+        </div>
+      )}
       {links.length === 0 ? (
         <p>No creators at this hotel yet.</p>
       ) : (
@@ -90,6 +150,9 @@ export default async function HotelPage({
                   </td>
                   <td>
                     <code>{link.code ?? "–"}</code>
+                    {connected && link.code && (
+                      <span className="note"> · {link.codeSent ? `in ${systemLabel}` : `not in ${systemLabel} yet`}</span>
+                    )}
                   </td>
                   <td>{link.clicks}</td>
                   <td>{link.bookingCount}</td>
@@ -155,7 +218,8 @@ export default async function HotelPage({
                 <th>Creator</th>
                 <th>Code</th>
                 <th>Stay</th>
-                <th>Amount</th>
+                <th>Room price</th>
+                <th>From</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -163,21 +227,26 @@ export default async function HotelPage({
               {bookings.map((booking) => (
                 <tr key={booking.id}>
                   <td>{booking.reference}</td>
-                  <td>{booking.creatorName}</td>
+                  <td>{booking.creatorName ?? "Nobody: the code was taken off"}</td>
                   <td>
-                    <code>{booking.code}</code>
+                    <code>{booking.code ?? "–"}</code>
                   </td>
                   <td>
                     {booking.checkIn} → {booking.checkOut}
                   </td>
-                  <td>{formatCents(booking.amountCents, booking.currency)}</td>
+                  <td>{formatCents(booking.amountCents - booking.extrasCents, booking.currency)}</td>
+                  <td>{booking.source === "manual" ? "By hand" : systemLabel}</td>
                   <td>
-                    <form action={setBookingStatusAction.bind(null, hotel.id, booking.id)} className="inline">
-                      <select name="status" defaultValue={booking.status} aria-label={`Status of ${booking.reference}`}>
-                        {statusOptions}
-                      </select>
-                      <button>Save</button>
-                    </form>
+                    {booking.source === "manual" ? (
+                      <form action={setBookingStatusAction.bind(null, hotel.id, booking.id)} className="inline">
+                        <select name="status" defaultValue={booking.status} aria-label={`Status of ${booking.reference}`}>
+                          {statusOptions}
+                        </select>
+                        <button>Save</button>
+                      </form>
+                    ) : (
+                      statusLabels[booking.status]
+                    )}
                   </td>
                 </tr>
               ))}
@@ -186,12 +255,12 @@ export default async function HotelPage({
         </div>
       )}
 
-      {codes.length > 0 && (
+      {codes.length > 0 && !connected && (
         <>
           <h3>Add a booking</h3>
           <p className="note">
-            Copy bookings that used a creator&apos;s code from {systemLabel}, until the connection reports them by
-            itself.
+            Copy bookings that used a creator&apos;s code from {systemLabel}, until the hotel is connected and{" "}
+            {systemLabel} reports them by itself.
           </p>
           <form action={addBookingAction.bind(null, hotel.id)} className="form">
             <label>
@@ -221,7 +290,7 @@ export default async function HotelPage({
             </div>
             <div className="row">
               <label>
-                Amount paid
+                Room price, without extras
                 <input name="amount" inputMode="decimal" placeholder="420.00" required />
               </label>
               <label>

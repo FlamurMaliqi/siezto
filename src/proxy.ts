@@ -1,16 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-// Creators' links (/<slug>) and the home page are public. Everything else,
-// including every form post, needs the admin password. Without
-// ADMIN_PASSWORD the admin is open under `npm run dev` and closed everywhere
-// else.
+// Creators' links (/<slug>) and the home page are public, and so is the
+// address booking systems post booking updates to (/webhooks/<system>),
+// which checks each message's signature instead. Everything else, including
+// every form post, needs the admin password. Without ADMIN_PASSWORD the
+// admin is open under `npm run dev` and closed everywhere else.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isLinkOrHome =
     (request.method === "GET" || request.method === "HEAD") &&
     /^\/[a-z0-9-]*$/i.test(pathname) &&
     pathname.toLowerCase() !== "/admin";
-  if (isLinkOrHome) return NextResponse.next();
+  const isWebhook = request.method === "POST" && /^\/webhooks\/[a-z0-9-]+$/.test(pathname);
+  if (isLinkOrHome || isWebhook) return NextResponse.next();
 
   const password = process.env.ADMIN_PASSWORD;
   if (!password) {

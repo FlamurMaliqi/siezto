@@ -10,7 +10,9 @@ Affiliate links and codes so creators and influencers earn commission on hotel b
 
 ## What's built
 
-Step 1 of the build plan (CRE-18): an admin for hotels, creators, codes, links and bookings, plus the creators' links themselves. A link like `<site>/mia-hotel-alpina` sends the guest to the hotel's booking page with the creator's code filled in (on Vayada: `/book?promoCode=MIA10`). It sets no cookie and only counts the click. Bookings are entered by hand until the Vayada connection (step 2) reports them.
+Step 1 of the build plan (CRE-18): an admin for hotels, creators, codes, links and bookings, plus the creators' links themselves. A link like `<site>/mia-hotel-alpina` sends the guest to the hotel's booking page with the creator's code filled in (on Vayada: `/book?promoCode=MIA10`). It sets no cookie and only counts the click.
+
+Step 2, Creator Links' side (CRE-19): a hotel connects its booking system once, from the admin. Creator Links then makes each creator's code there by itself, and the booking system reports the bookings that used one, and later whether they were cancelled, a no-show or checked out. The general part works for any booking system. Vayada is the first one, in `src/lib/booking-systems/vayada.ts`, built against a pretend Vayada until Vayada's side exists. Without a connection, codes and bookings can still be entered by hand.
 
 ## Run it on a laptop
 
@@ -22,3 +24,12 @@ npm run dev
 Then open http://localhost:3000/admin. The data lives in an embedded Postgres in `.data/`, so nothing else needs installing. The optional settings are in [.env.example](.env.example).
 
 `npm test` runs the tests.
+
+### Try the Vayada connection
+
+In a second terminal, run `npm run fake-vayada`. It starts a pretend Vayada on http://localhost:4100 that follows [docs/vayada-contract.md](docs/vayada-contract.md), and `npm run dev` already points at it.
+
+1. Add a hotel with Vayada as its booking system, and give a creator a link there.
+2. On the hotel's page, click **Connect Vayada**, then **Allow** on the pretend Vayada's page.
+3. Open the creator's link and book on the pretend booking page.
+4. The booking shows up on the hotel's page. Cancel it or check the guest out on http://localhost:4100, and it changes there too.

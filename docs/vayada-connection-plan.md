@@ -1,6 +1,6 @@
 # Build plan: the Vayada connection
 
-Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18); the other steps aren't approved yet.
+Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18), and so is **Creator Links' side of step 2** (CRE-19), tested against a pretend Vayada. Vayada's side of step 2 and the later steps aren't approved yet.
 
 Flamur decided that Creator Links does all of the work and Vayada is just its first connection partner, like Mews and the others later. Nothing about creators goes into Vayada. The reasons are in [strategy.md](strategy.md); what Vayada's code already has is in [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), under "Finding: Vayada's code". Linear has the same plan as a project document.
 
@@ -58,6 +58,15 @@ The exact calls and messages are in [vayada-contract.md](vayada-contract.md). Wh
 For the builder: follow Vayada's own AGENTS.md when changing its code. Codes are `booking.promo_definitions` (percentage or fixed, usage limits, dates, rooms), managed today through `apps/api/src/routes/bookingPromoCodes.ts`. The booking page already reads `promoCode` from the link, and each booking records its code in `booking.promo_applications`. Send the updates through `platform.outbox_events` and a background job, the way Vayada already sends updates out to Channex. Check-out and no-shows may still be recorded in the old PMS backend (`apps/pms-api/app/routers/admin_checkout.py`). A hotel that switched off Promos in the Feature Hub can't use codes, so connecting should check that.
 
 **Done when:** on a test setup, a hotel connects in one click, Creator Links makes a code, a booking with that code shows up in Creator Links by itself, and its cancellation or check-out updates it.
+
+**Status, 31 October:** Creator Links' side is built (CRE-19). Flamur's condition was that it isn't built too specific to one booking system. So the general part works the same for any booking system: connecting, sending codes, taking in booking updates and catching up on lost ones. Everything about Vayada is in one file. Until Vayada's side exists, it's tested against a pretend Vayada that follows the contract (`npm run fake-vayada`), and the "Done when" above works there on a production build. Vayada's side waits for Flamur's go.
+
+Building it turned up small gaps in the contract. Creator Links assumes these until both sides agree:
+
+- The token and revoke calls are on Vayada's API address, not the admin's.
+- The token call takes form fields and answers errors the OAuth way, like `{ "error": "invalid_grant" }`.
+- `POST /partner/v1/promo-codes` takes the fields shown and answers with the whole code, `promoCodeId` included.
+- `GET /partner/v1/promo-codes` answers `{ "promoCodes": [ … ] }`.
 
 ### Vayada's small project
 

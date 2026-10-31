@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingSystems, isBookingSystem } from "./booking-systems";
+import { bookingSystems, isBookingSystem } from ".";
 
 describe("Vayada", () => {
   it("fills in the code on the hotel's booking page", () => {

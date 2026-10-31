@@ -2,16 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db";
+import { type Db, getDb } from "@/db";
 import { bookingStatuses } from "@/db/schema";
-import { bookingSystemNames } from "@/lib/booking-systems";
+import { BookingSystemError, bookingSystemNames, type Connector, connectorFor } from "@/lib/booking-systems";
 import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
 import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
 import { addBooking, setBookingStatus } from "@/server/bookings";
+import { catchUp, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
 import { createCreator, getCreator } from "@/server/creators";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { createHotel, getHotel } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
+import { connectReturnUrl } from "@/server/public-url";
 
 // The admin's forms post here. A mistake sends the person back to the form's
 // page with the message in ?error=, which the page shows above its forms.
@@ -98,6 +100,8 @@ export async function addCreatorToHotelAction(hotelId: string, formData: FormDat
     () => addCreatorToHotel(db, { hotelId: hotel.id, creatorId: creator.id, slug, code }),
     "This creator is already at this hotel, or that link or code is taken.",
   );
+  const connector = connectorFor(hotel.bookingSystem);
+  if (connector) await sendCodesOrFail(back, db, connector, hotel.id);
   redirect(back);
 }
 
@@ -111,6 +115,9 @@ export async function replaceCodeAction(hotelId: string, linkId: string, formDat
     () => replaceCode(db, { hotelId, linkId, code }),
     "That code was already used at this hotel. Pick a new one.",
   );
+  const hotel = await getHotel(db, hotelId);
+  const connector = hotel && connectorFor(hotel.bookingSystem);
+  if (connector) await sendCodesOrFail(back, db, connector, hotelId);
   redirect(back);
 }
 
@@ -133,6 +140,53 @@ export async function setBookingStatusAction(hotelId: string, bookingId: string,
   const db = await getDb();
   await attempt(back, () => setBookingStatus(db, { hotelId, bookingId, status: status.data }));
   redirect(back);
+}
+
+// Sends the hotel to its booking system to approve Creator Links.
+export async function connectAction(hotelId: string) {
+  const { db, hotel, connector } = await hotelConnector(hotelId);
+  const url = await startConnecting(db, connector, {
+    hotelId: hotel.id,
+    returnUrl: await connectReturnUrl(hotel.bookingSystem),
+  });
+  redirect(url);
+}
+
+export async function disconnectAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const { db, connector } = await hotelConnector(hotelId);
+  await attempt(back, () => disconnectHotel(db, connector, hotelId));
+  redirect(back);
+}
+
+export async function catchUpAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const { db, connector } = await hotelConnector(hotelId);
+  await attempt(back, () => catchUp(db, connector, hotelId));
+  redirect(back);
+}
+
+export async function sendCodesAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const { db, connector } = await hotelConnector(hotelId);
+  await sendCodesOrFail(back, db, connector, hotelId);
+  redirect(back);
+}
+
+// The hotel, and the connector for its booking system.
+async function hotelConnector(hotelId: string) {
+  const db = await getDb();
+  const hotel = await getHotel(db, hotelId);
+  if (!hotel) fail("/admin/hotels", "That hotel doesn't exist.");
+  const connector = connectorFor(hotel.bookingSystem);
+  if (!connector) fail(`/admin/hotels/${hotel.id}`, "This hotel's booking system isn't set up on this server.");
+  return { db, hotel, connector };
+}
+
+// Makes the hotel's codes in its booking system, if it's connected.
+async function sendCodesOrFail(back: string, db: Db, connector: Connector, hotelId: string) {
+  const problems = await sendCodes(db, connector, hotelId);
+  if (problems.length > 0) fail(back, problems.join(" "));
 }
 
 // A text field that `read` turns into a value, or into null when it's wrong.
@@ -166,7 +220,7 @@ async function attempt<T>(back: string, run: () => Promise<T>, duplicateMessage?
   try {
     return await run();
   } catch (error) {
-    if (error instanceof InputError) fail(back, error.message);
+    if (error instanceof InputError || error instanceof BookingSystemError) fail(back, error.message);
     if (duplicateMessage && isUniqueViolation(error)) fail(back, duplicateMessage);
     throw error;
   }

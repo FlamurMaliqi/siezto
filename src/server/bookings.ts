@@ -14,8 +14,8 @@ export type NewBooking = {
   status: BookingStatus;
 };
 
-// Records a booking entered by hand. The Vayada connection will add them by
-// itself later.
+// Records a booking entered by hand. Bookings a connected booking system
+// reports come in through connections.ts.
 export async function addBooking(db: Db, booking: NewBooking) {
   const [code] = isUuid(booking.codeId)
     ? await db.select({ hotelId: codes.hotelId }).from(codes).where(eq(codes.id, booking.codeId))
@@ -47,15 +47,18 @@ export async function listBookingsForHotel(db: Db, hotelId: string) {
       checkIn: bookings.checkIn,
       checkOut: bookings.checkOut,
       amountCents: bookings.amountCents,
+      extrasCents: bookings.extrasCents,
       currency: bookings.currency,
       status: bookings.status,
+      source: bookings.source,
       code: codes.code,
       creatorName: creators.name,
     })
     .from(bookings)
-    .innerJoin(codes, eq(codes.id, bookings.codeId))
-    .innerJoin(links, eq(links.id, codes.linkId))
-    .innerJoin(creators, eq(creators.id, links.creatorId))
+    // A booking whose code was taken off has no creator.
+    .leftJoin(codes, eq(codes.id, bookings.codeId))
+    .leftJoin(links, eq(links.id, codes.linkId))
+    .leftJoin(creators, eq(creators.id, links.creatorId))
     .where(eq(bookings.hotelId, hotelId))
     .orderBy(desc(bookings.checkIn));
 }

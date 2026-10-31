@@ -47,6 +47,8 @@ export async function listLinksForHotel(db: Db, hotelId: string) {
       creatorId: links.creatorId,
       creatorName: creators.name,
       code: codes.code,
+      // Whether the code works in the hotel's booking system, once connected.
+      codeSent: sql<boolean>`${codes.externalId} is not null and ${codes.externalRetiredAt} is null`.mapWith(Boolean),
       // Plain SQL for the same reason as in listHotels.
       bookingCount: sql<number>`(select count(*) from bookings b join codes c on c.id = b.code_id where c.link_id = links.id)`.mapWith(Number),
     })

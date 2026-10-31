@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { BookingSystem } from "@/lib/booking-systems";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -68,6 +68,11 @@ export const codes = pgTable(
     code: text("code").notNull(),
     createdAt: createdAt(),
     retiredAt: timestamp("retired_at", { withTimezone: true }),
+    // The booking system's id for the code, once Creator Links made it there.
+    externalId: text("external_id"),
+    // When the booking system's copy stopped working: after the code was
+    // retired here, or when the hotel disconnected.
+    externalRetiredAt: timestamp("external_retired_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("codes_hotel_code_unique").on(t.hotelId, t.code),
@@ -85,28 +90,87 @@ export const bookings = pgTable(
     hotelId: uuid("hotel_id")
       .notNull()
       .references(() => hotels.id),
-    codeId: uuid("code_id")
-      .notNull()
-      .references(() => codes.id),
+    // Empty when the booking system reported that the code was taken off the
+    // booking: then no creator earns from it.
+    codeId: uuid("code_id").references(() => codes.id),
     // The booking system's own reference for the booking.
     reference: text("reference").notNull(),
+    // For bookings the booking system reported itself: its id for the
+    // booking, and the version of its latest update.
+    externalId: text("external_id"),
+    version: integer("version"),
     checkIn: date("check_in", { mode: "string" }).notNull(),
     checkOut: date("check_out", { mode: "string" }).notNull(),
+    // What the guest pays, and the part of it for extras such as breakfast.
+    // The commission is on the rest, the room price.
     amountCents: integer("amount_cents").notNull(),
+    extrasCents: integer("extras_cents").notNull().default(0),
     currency: text("currency").notNull(),
     status: text("status").$type<BookingStatus>().notNull(),
-    // How the booking reached us: "manual" until the Vayada connection exists.
+    // How the booking reached us: "manual", or the booking system's name.
     source: text("source").notNull().default("manual"),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("bookings_hotel_reference_unique").on(t.hotelId, t.reference),
+    uniqueIndex("bookings_hotel_external_unique").on(t.hotelId, t.externalId).where(sql`${t.externalId} is not null`),
     check("bookings_dates_in_order", sql`${t.checkOut} > ${t.checkIn}`),
     check("bookings_amount_not_negative", sql`${t.amountCents} >= 0`),
+    check("bookings_extras_not_negative", sql`${t.extrasCents} >= 0`),
     check(
       "bookings_status_known",
       sql`${t.status} in ('confirmed', 'cancelled', 'no_show', 'checked_out')`,
     ),
   ],
+);
+
+// A hotel's connection to its booking system, one per hotel. It stays after
+// the hotel disconnects, and connecting again reuses it.
+export const connections = pgTable(
+  "connections",
+  {
+    hotelId: uuid("hotel_id")
+      .primaryKey()
+      .references(() => hotels.id),
+    bookingSystem: text("booking_system").$type<BookingSystem>().notNull(),
+    // The booking system's id and name for the hotel.
+    externalHotelId: text("external_hotel_id").notNull(),
+    externalHotelName: text("external_hotel_name").notNull(),
+    // What lets Creator Links act for the hotel, such as tokens, encrypted.
+    // Empty once the hotel disconnected.
+    credentials: text("credentials"),
+    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+    disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
+    // Booking updates from before this are in. Catching up fetches the ones
+    // since, in case some got lost, also while the hotel was disconnected.
+    caughtUpAt: timestamp("caught_up_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("connections_one_per_external_hotel")
+      .on(t.bookingSystem, t.externalHotelId)
+      .where(sql`${t.disconnectedAt} is null`),
+  ],
+);
+
+// Approvals in progress: the hotel is on the booking system's approval page.
+export const connectRequests = pgTable("connect_requests", {
+  state: text("state").primaryKey(),
+  hotelId: uuid("hotel_id")
+    .notNull()
+    .references(() => hotels.id),
+  // Kept until the hotel comes back, to prove the approval is the one we asked for.
+  verifier: text("verifier").notNull(),
+  createdAt: createdAt(),
+});
+
+// Every message a booking system sent, so one that arrives twice counts once.
+export const receivedEvents = pgTable(
+  "received_events",
+  {
+    bookingSystem: text("booking_system").$type<BookingSystem>().notNull(),
+    eventId: text("event_id").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.bookingSystem, t.eventId] })],
 );

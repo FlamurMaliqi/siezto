@@ -15,7 +15,7 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. Never file this project's work in the Vayada workspace. The one exception: Vayada's own part of the connection (step 2) is a small project in Vayada's Linear, which Flamur decided on 2026-10-31: [Creator Links partner connection](https://linear.app/vayadacom/project/creator-links-partner-connection-db4407a5d1f8), VAY-2436 to VAY-2441. This project's sessions only see Creator Links' Linear, so after Flamur's yes, changes there go through an agent started in a Vayada workspace (`superset agents create`).
 
 - The project "First hotels" holds the plan (its overview is the text of docs/strategy.md) and the tasks CRE-5 to CRE-17.
-- [docs/vayada-connection-plan.md](docs/vayada-connection-plan.md) (also a Linear project document) is the build plan. Step 1, Creator Links itself, is built (CRE-18). [docs/vayada-contract.md](docs/vayada-contract.md) says exactly what Vayada accepts and sends for step 2. The later steps, and CRE-5 (the perk page), wait for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
+- [docs/vayada-connection-plan.md](docs/vayada-connection-plan.md) (also a Linear project document) is the build plan. Step 1, Creator Links itself, is built (CRE-18), and so is Creator Links' side of step 2 (CRE-19). [docs/vayada-contract.md](docs/vayada-contract.md) says exactly what Vayada accepts and sends for step 2. Vayada's side of step 2, the later steps, and CRE-5 (the perk page) wait for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
 - CRE-1 to CRE-4 are Linear's own sample tickets.
 - The project document "Planning notes, 29–30 October 2026" holds the last planning chat; its copy is docs/planning-notes-2026-10-30.md.
 
@@ -23,9 +23,10 @@ Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server
 
 Next.js 16 (App Router) and TypeScript, with Postgres through Drizzle. `npm run dev` runs it with an embedded Postgres (PGlite) in `.data/`. With `DATABASE_URL` set it uses that database instead; run `npm run db:migrate` after each schema change. Next.js 16 changed a lot, so read its docs in `node_modules/next/dist/docs/` before using a Next.js API.
 
-- `src/app/[slug]/route.ts` serves creators' links. `src/app/admin/` is the admin, and its forms post to `actions.ts`. `src/proxy.ts` checks the admin password.
+- `src/app/[slug]/route.ts` serves creators' links. `src/app/webhooks/[system]/route.ts` takes in booking systems' updates, and `src/app/admin/connect/[system]/route.ts` is where a hotel comes back after approving Creator Links. `src/app/admin/` is the admin, and its forms post to `actions.ts`. `src/proxy.ts` checks the admin password.
 - `src/server/` holds the queries, one file per subject. Each function takes the database as its first argument, so tests pass an in-memory one. `src/lib/` holds helpers with no database.
-- Everything specific to one booking system goes in `src/lib/booking-systems.ts`. Vayada is the only one so far.
+- Everything specific to one booking system goes in its own file in `src/lib/booking-systems/`, behind the `Connector` in `connector.ts`. `src/server/connections.ts` does the rest, the same for every booking system. Vayada is the only one so far. Keep the general part free of any one system: Flamur asked for that on 2026-10-31, so Mews and the others can plug in the same way.
+- `src/dev/` holds the pretend Vayada that the tests use, and that `npm run fake-vayada` runs on a laptop. `npm run catch-up` fetches missed booking updates for every connected hotel; it needs DATABASE_URL.
 - To change the schema, edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 - `npm test` runs the tests.
 

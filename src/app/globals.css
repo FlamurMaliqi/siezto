@@ -127,6 +127,18 @@ th {
   align-items: center;
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+
+.buttons .note {
+  margin: 0;
+}
+
 input,
 select,
 button {

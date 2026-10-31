@@ -9,3 +9,9 @@ export async function publicBaseUrl(): Promise<string> {
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${protocol}://${host}`;
 }
+
+// Where a booking system sends the hotel back after it approved Creator
+// Links. It has to match the address registered with the booking system.
+export async function connectReturnUrl(system: string): Promise<string> {
+  return `${await publicBaseUrl()}/admin/connect/${system}`;
+}
