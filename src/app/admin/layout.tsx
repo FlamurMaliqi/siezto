@@ -1,0 +1,17 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="page">
+      <header className="admin-header">
+        <strong>Creator Links</strong>
+        <nav>
+          <Link href="/admin/hotels">Hotels</Link>
+          <Link href="/admin/creators">Creators</Link>
+        </nav>
+      </header>
+      {children}
+    </div>
+  );
+}

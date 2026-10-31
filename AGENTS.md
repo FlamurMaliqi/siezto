@@ -15,13 +15,23 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. Never file this project's work in the Vayada workspace.
 
 - The project "First hotels" holds the plan (its overview is the text of docs/strategy.md) and the tasks CRE-5 to CRE-17.
-- CRE-5, the perk page, is the first build and waits for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
+- [docs/vayada-connection-plan.md](docs/vayada-connection-plan.md) (also a Linear project document) is the build plan. Step 1, Creator Links itself, is built (CRE-18). The later steps, and CRE-5 (the perk page), wait for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
 - CRE-1 to CRE-4 are Linear's own sample tickets.
 - The project document "Planning notes, 29–30 October 2026" holds the last planning chat; its copy is docs/planning-notes-2026-10-30.md.
 
+## Code
+
+Next.js 16 (App Router) and TypeScript, with Postgres through Drizzle. `npm run dev` runs it with an embedded Postgres (PGlite) in `.data/`. With `DATABASE_URL` set it uses that database instead; run `npm run db:migrate` after each schema change. Next.js 16 changed a lot, so read its docs in `node_modules/next/dist/docs/` before using a Next.js API.
+
+- `src/app/[slug]/route.ts` serves creators' links. `src/app/admin/` is the admin, and its forms post to `actions.ts`. `src/proxy.ts` checks the admin password.
+- `src/server/` holds the queries, one file per subject. Each function takes the database as its first argument, so tests pass an in-memory one. `src/lib/` holds helpers with no database.
+- Everything specific to one booking system goes in `src/lib/booking-systems.ts`. Vayada is the only one so far.
+- To change the schema, edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
+- `npm test` runs the tests.
+
 ## Rules
 
-- Vayada: on 2026-10-30 Flamur said it doesn't make sense to keep this separate from Vayada right now. What that covers isn't decided yet. Until it is, ask before using Vayada code, data or accounts, and keep this project's Linear work in this workspace.
+- Vayada: on 2026-10-30 Flamur decided Creator Links is a standalone tool that does all of the work, and Vayada is just its first connection partner, like Mews later. Nothing about creators goes into Vayada. The recommended connection is in docs/vayada-connection-plan.md, not approved yet. Ask before using Vayada code, data or accounts, and keep this project's Linear work in this workspace.
 - The guest always books on the hotel's own website. Don't bring back our own booking page or an extra sales channel; that was rejected. (On 2026-10-30 Flamur asked whether we could offer both; that's still open.)
 - Hotel setup stays at about 10 minutes, once, without switching PMS, channel manager or booking engine.
 - Never log in to a hotel's system with staff passwords or automate it: it breaks the vendors' terms.

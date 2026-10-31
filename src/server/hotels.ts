@@ -1,0 +1,40 @@
+import { asc, eq, getTableColumns, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { hotels } from "@/db/schema";
+import type { BookingSystem } from "@/lib/booking-systems";
+import { isUuid } from "./errors";
+
+export type Hotel = typeof hotels.$inferSelect;
+
+export type NewHotel = {
+  name: string;
+  bookingSystem: BookingSystem;
+  bookingPageUrl: string;
+  discountPercent: number;
+  commissionBps: number;
+};
+
+export async function createHotel(db: Db, hotel: NewHotel): Promise<Hotel> {
+  const [row] = await db.insert(hotels).values(hotel).returning();
+  return row;
+}
+
+export async function getHotel(db: Db, id: string): Promise<Hotel | null> {
+  if (!isUuid(id)) return null;
+  const [row] = await db.select().from(hotels).where(eq(hotels.id, id));
+  return row ?? null;
+}
+
+// The counts name their tables in plain SQL: in a one-table query Drizzle
+// leaves column names unqualified, and the subquery would then compare its
+// own columns.
+export async function listHotels(db: Db) {
+  return db
+    .select({
+      ...getTableColumns(hotels),
+      creatorCount: sql<number>`(select count(*) from links l where l.hotel_id = hotels.id)`.mapWith(Number),
+      bookingCount: sql<number>`(select count(*) from bookings b where b.hotel_id = hotels.id)`.mapWith(Number),
+    })
+    .from(hotels)
+    .orderBy(asc(hotels.name));
+}

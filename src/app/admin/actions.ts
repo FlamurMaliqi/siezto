@@ -1,0 +1,173 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { bookingStatuses } from "@/db/schema";
+import { bookingSystemNames } from "@/lib/booking-systems";
+import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
+import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
+import { addBooking, setBookingStatus } from "@/server/bookings";
+import { createCreator, getCreator } from "@/server/creators";
+import { InputError, isUniqueViolation } from "@/server/errors";
+import { createHotel, getHotel } from "@/server/hotels";
+import { addCreatorToHotel, replaceCode } from "@/server/links";
+
+// The admin's forms post here. A mistake sends the person back to the form's
+// page with the message in ?error=, which the page shows above its forms.
+
+const codeRule = "Codes are 3 to 20 letters or numbers, like MIA10.";
+const discountRule = "The discount is a whole percentage from 1 to 90.";
+
+const hotelForm = z.object({
+  name: z.string().trim().min(1, { error: "Give the hotel a name." }),
+  bookingSystem: z.enum(bookingSystemNames, { error: "Pick the hotel's booking system." }),
+  bookingPageUrl: z
+    .url({ protocol: /^https$/, error: "Enter the booking page's address, starting with https://." })
+    .transform((url) => new URL(url).origin),
+  discountPercent: z.coerce
+    .number({ error: discountRule })
+    .int({ error: discountRule })
+    .min(1, { error: discountRule })
+    .max(90, { error: discountRule }),
+  commissionPercent: field(readCommission, "The commission is a percentage like 10 or 8.5."),
+});
+
+const creatorForm = z.object({
+  name: z.string().trim().min(1, { error: "Give the creator a name." }),
+  handle: field(normalizeHandle, "Handles are 2 to 30 lowercase letters, numbers or dashes, like mia."),
+  email: z
+    .string()
+    .trim()
+    .refine((email) => email === "" || z.email().safeParse(email).success, { error: "Check the email address." })
+    .transform((email) => email || null),
+});
+
+const linkForm = z.object({
+  creatorId: z.string().min(1, { error: "Pick a creator." }),
+  code: z.string().trim(),
+  slug: z.string().trim(),
+});
+
+const bookingForm = z
+  .object({
+    codeId: z.string().min(1, { error: "Pick the code the guest used." }),
+    reference: z.string().trim().min(1, { error: "Enter the booking's reference." }),
+    checkIn: z.iso.date({ error: "Enter the check-in date." }),
+    checkOut: z.iso.date({ error: "Enter the check-out date." }),
+    amount: field(parseAmountToCents, "Enter the amount, like 420 or 420.50."),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, { error: "Use a 3-letter currency, like EUR." }),
+    status: z.enum(bookingStatuses, { error: "Pick a status." }),
+  })
+  .refine((booking) => booking.checkOut > booking.checkIn, {
+    error: "The check-out has to be after the check-in.",
+  });
+
+export async function createHotelAction(formData: FormData) {
+  const back = "/admin/hotels";
+  const { commissionPercent, ...hotel } = parse(hotelForm, formData, back);
+  const db = await getDb();
+  const created = await attempt(back, () => createHotel(db, { ...hotel, commissionBps: commissionPercent }));
+  redirect(`/admin/hotels/${created.id}`);
+}
+
+export async function createCreatorAction(formData: FormData) {
+  const back = "/admin/creators";
+  const creator = parse(creatorForm, formData, back);
+  const db = await getDb();
+  await attempt(back, () => createCreator(db, creator), "Another creator already has that handle.");
+  redirect(back);
+}
+
+export async function addCreatorToHotelAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const input = parse(linkForm, formData, back);
+  const db = await getDb();
+  const [hotel, creator] = await Promise.all([getHotel(db, hotelId), getCreator(db, input.creatorId)]);
+  if (!hotel || !creator) fail(back, "Pick a creator.");
+  const code = normalizeCode(input.code || suggestCode(creator.handle, hotel.discountPercent));
+  if (!code) fail(back, codeRule);
+  const slug = normalizeSlug(input.slug || suggestSlug(creator.handle, hotel.name));
+  if (!slug) fail(back, "Links are lowercase letters, numbers and dashes, like mia-hotel-alpina.");
+  await attempt(
+    back,
+    () => addCreatorToHotel(db, { hotelId: hotel.id, creatorId: creator.id, slug, code }),
+    "This creator is already at this hotel, or that link or code is taken.",
+  );
+  redirect(back);
+}
+
+export async function replaceCodeAction(hotelId: string, linkId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const code = normalizeCode(String(formData.get("code") ?? ""));
+  if (!code) fail(back, codeRule);
+  const db = await getDb();
+  await attempt(
+    back,
+    () => replaceCode(db, { hotelId, linkId, code }),
+    "That code was already used at this hotel. Pick a new one.",
+  );
+  redirect(back);
+}
+
+export async function addBookingAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const { amount, ...booking } = parse(bookingForm, formData, back);
+  const db = await getDb();
+  await attempt(
+    back,
+    () => addBooking(db, { ...booking, hotelId, amountCents: amount }),
+    "This hotel already has a booking with that reference.",
+  );
+  redirect(back);
+}
+
+export async function setBookingStatusAction(hotelId: string, bookingId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const status = z.enum(bookingStatuses).safeParse(formData.get("status"));
+  if (!status.success) fail(back, "Pick a status.");
+  const db = await getDb();
+  await attempt(back, () => setBookingStatus(db, { hotelId, bookingId, status: status.data }));
+  redirect(back);
+}
+
+// A text field that `read` turns into a value, or into null when it's wrong.
+function field<T>(read: (value: string) => T | null, error: string) {
+  return z.string().transform((value, context) => {
+    const result = read(value);
+    if (result === null) {
+      context.issues.push({ code: "custom", message: error, input: value });
+      return z.NEVER;
+    }
+    return result;
+  });
+}
+
+function readCommission(value: string): number | null {
+  const bps = parsePercentToBps(value);
+  return bps !== null && bps >= 1 && bps <= 10000 ? bps : null;
+}
+
+function parse<T>(schema: z.ZodType<T>, formData: FormData, back: string): T {
+  const result = schema.safeParse(Object.fromEntries(formData));
+  if (!result.success) fail(back, result.error.issues[0]?.message ?? "Check the form.");
+  return result.data;
+}
+
+function fail(back: string, message: string): never {
+  redirect(`${back}?error=${encodeURIComponent(message)}`);
+}
+
+async function attempt<T>(back: string, run: () => Promise<T>, duplicateMessage?: string): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof InputError) fail(back, error.message);
+    if (duplicateMessage && isUniqueViolation(error)) fail(back, duplicateMessage);
+    throw error;
+  }
+}

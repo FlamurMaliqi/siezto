@@ -1,6 +1,13 @@
 .DS_Store
 .env
 .env.*
+!.env.example
 node_modules/
 __pycache__/
 .venv/
+
+# App
+.next/
+.data/
+next-env.d.ts
+*.tsbuildinfo

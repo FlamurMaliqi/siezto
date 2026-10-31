@@ -1,0 +1,95 @@
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import type { Db } from "@/db";
+import { codes, creators, hotels, links } from "@/db/schema";
+import { bookingSystems, isBookingSystem } from "@/lib/booking-systems";
+import { InputError, isUuid } from "./errors";
+
+// Gives a creator a link and a code at a hotel.
+export async function addCreatorToHotel(
+  db: Db,
+  input: { hotelId: string; creatorId: string; slug: string; code: string },
+) {
+  return db.transaction(async (tx) => {
+    const [link] = await tx
+      .insert(links)
+      .values({ hotelId: input.hotelId, creatorId: input.creatorId, slug: input.slug })
+      .returning();
+    await tx.insert(codes).values({ linkId: link.id, hotelId: input.hotelId, code: input.code });
+    return link;
+  });
+}
+
+// Retires the link's current code, for example after it leaked to a coupon
+// site, and puts a new one behind the same link.
+export async function replaceCode(db: Db, input: { hotelId: string; linkId: string; code: string }) {
+  await db.transaction(async (tx) => {
+    const [link] = isUuid(input.linkId)
+      ? await tx
+          .select()
+          .from(links)
+          .where(and(eq(links.id, input.linkId), eq(links.hotelId, input.hotelId)))
+      : [];
+    if (!link) throw new InputError("That link doesn't exist.");
+    await tx
+      .update(codes)
+      .set({ retiredAt: sql`now()` })
+      .where(and(eq(codes.linkId, link.id), isNull(codes.retiredAt)));
+    await tx.insert(codes).values({ linkId: link.id, hotelId: link.hotelId, code: input.code });
+  });
+}
+
+export async function listLinksForHotel(db: Db, hotelId: string) {
+  return db
+    .select({
+      id: links.id,
+      slug: links.slug,
+      clicks: links.clicks,
+      creatorId: links.creatorId,
+      creatorName: creators.name,
+      code: codes.code,
+      // Plain SQL for the same reason as in listHotels.
+      bookingCount: sql<number>`(select count(*) from bookings b join codes c on c.id = b.code_id where c.link_id = links.id)`.mapWith(Number),
+    })
+    .from(links)
+    .innerJoin(creators, eq(creators.id, links.creatorId))
+    .leftJoin(codes, and(eq(codes.linkId, links.id), isNull(codes.retiredAt)))
+    .where(eq(links.hotelId, hotelId))
+    .orderBy(asc(creators.name));
+}
+
+// Every code a hotel has given out, including retired ones, since a booking
+// can still arrive with an old code.
+export async function listCodesForHotel(db: Db, hotelId: string) {
+  return db
+    .select({ id: codes.id, code: codes.code, retiredAt: codes.retiredAt, creatorName: creators.name })
+    .from(codes)
+    .innerJoin(links, eq(links.id, codes.linkId))
+    .innerJoin(creators, eq(creators.id, links.creatorId))
+    .where(eq(codes.hotelId, hotelId))
+    .orderBy(asc(codes.code));
+}
+
+// Where a creator's link sends the guest: the hotel's booking page with the
+// link's current code filled in. Counts the click and stores nothing else.
+export async function followLink(db: Db, slug: string): Promise<string | null> {
+  const [target] = await db
+    .select({
+      linkId: links.id,
+      bookingSystem: hotels.bookingSystem,
+      bookingPageUrl: hotels.bookingPageUrl,
+      code: codes.code,
+    })
+    .from(links)
+    .innerJoin(hotels, eq(hotels.id, links.hotelId))
+    .leftJoin(codes, and(eq(codes.linkId, links.id), isNull(codes.retiredAt)))
+    .where(eq(links.slug, slug));
+  if (!target) return null;
+
+  await db
+    .update(links)
+    .set({ clicks: sql`${links.clicks} + 1` })
+    .where(eq(links.id, target.linkId));
+
+  if (!target.code || !isBookingSystem(target.bookingSystem)) return target.bookingPageUrl;
+  return bookingSystems[target.bookingSystem].bookingLink(target.bookingPageUrl, target.code);
+}
