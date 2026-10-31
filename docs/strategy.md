@@ -4,12 +4,14 @@ Settled with Flamur on 2026-10-29. When a decision changes, update this file and
 
 ## Changes since 2026-10-29
 
-From the planning chats on 2026-10-30 and 31. Decided: the Vayada point and the go for step 1. The rest is direction or advice. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
+From the planning chats on 2026-10-30 and 31. Decided: the Vayada point, the go for step 1, what the commission is on, and the cookie as a later extra. The rest is direction or advice. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
 
 - **Start small.** Flamur doesn't want to cover 100% of hotels at first. Start with the easiest way to hear about bookings and grow from there.
 - **Vayada (decided 2026-10-30).** Creator Links is a standalone tool and does all of the work: creators, links, codes, which creator sent the guest, commissions and payouts. Vayada is just its first connection partner, like Mews and the others later. How that connection works isn't decided yet. Vayada's marketplace is completely removed, so Vayada has no creators. Some hotels use Vayada's booking page today.
 - **Recommended first step (not approved):** start with the Vayada connection, for the hotels on Vayada's booking page. The guest still books on the hotel's own booking page, we see every booking and cancellation without anyone's approval, and those hotels can be the pilots. Mews comes next for hotels outside Vayada (1 pilot hotel, a code per creator), then the other ways.
 - **Step 1 built (decided 2026-10-31).** Flamur gave the go to build Creator Links itself, step 1 of the build plan. It's in this repo (CRE-18) and runs on a laptop. The test with a real Vayada hotel is still to do.
+- **What the commission is on (decided 2026-10-31).** Creators earn a percentage of the room price only, never of extras such as breakfast. How much is still open (CRE-8).
+- **A cookie on Vayada, as an extra for later (decided 2026-10-31).** On Vayada's booking page, a cookie may remember a creator's click, but only after the guest agrees to cookies. Then a guest who comes back later without the code still counts. The code stays the main way. Details are in the build plan; a lawyer checks it first (CRE-17).
 - **Vayada connection (recommended, not approved).** Creator Links makes a discount code for each creator in Vayada, and the creator's link fills it in on Vayada's booking page, so the guest types nothing and gives no email. Vayada tells Creator Links about each booking that used one of these codes, and later whether it was cancelled, a no-show or checked out. For that, Vayada adds a small partner connection, like the ones Mews and Cloudbeds offer: a hotel connects Creator Links once, Creator Links can make codes, and Vayada sends booking updates. Nothing about creators goes into Vayada. Vayada already has the codes, links that fill them in and booking statuses; the partner connection and the updates are new (checked on 2026-10-30, details in the planning notes). Build plan: [vayada-connection-plan.md](vayada-connection-plan.md).
 - **App stores checked:** none of the 1,009 Mews apps or 502 Cloudbeds apps pays creators for bookings on the hotel's own website. ddriftt (Mews) comes closest, but its guests book on the creator's page.
 
@@ -68,6 +70,8 @@ Every big player assumes the stay happened unless the hotel objects: Google gave
 France's regulator (CNIL) says cookies used to pay affiliates need consent, and France's top court upheld that in 2022 (Conseil d'État no. 452668). The UK regulator says the same. The EU's data protection board says even tracking links count (EDPB Guidelines 2/2023).
 
 Our design stores nothing on the guest's device. The guest gives us their email to get a perk, and we match it on our servers. That's our reading, not legal advice: a lawyer checks it before launch.
+
+One exception is planned for later: on Vayada's booking page, a cookie may remember the creator's click, but only after the guest agrees to cookies (see "Changes since 2026-10-29").
 
 ### Risks
 
