@@ -4,7 +4,13 @@ Planning chat between Flamur and Claude, after the research chat. Nothing was bu
 
 ## Where we stopped
 
-Open question to Flamur: **should we start with the hotels that already use Vayada's booking page?** Flamur confirmed that hotels use Vayada's booking page today, then paused the planning before answering.
+**Update, later on 31 October:** Flamur parked Cloudbeds and said yes to building Creator Links itself. Claude built step 1 of the build plan (CRE-18), tested it and committed it; README.md says how to run it. Next: the test with a real Vayada hotel (CRE-7).
+
+**Update, 31 October:** Flamur asked how Creator Links would be built technically. Claude explained it (see "Technical approach Claude proposed"), then explained it more simply. After that, Claude covered how the link works, what Creator Links does versus each connected booking system, and how Mews and Cloudbeds would make codes. Flamur found the Cloudbeds options a hassle and parked Cloudbeds (see "Parked: Cloudbeds codes"). Still open: whether to start building Creator Links itself. Nothing was built.
+
+**Update, later on 30 October:** Flamur decided Creator Links is a standalone tool, and Vayada connects to it directly. Flamur isn't sure yet how that connection should work. Claude recommended treating Vayada like any other booking system (see strategy.md) and asked to read Vayada's booking page code to check it fits. Flamur replied that since we own Vayada, it can be far more seamless and native than codes. Claude proposed a version with no code and no email step (see strategy.md) and asked again to read Vayada's booking page code. Flamur said yes; the findings are below ("Finding: Vayada's code"). Flamur said yes to a step-by-step build plan, which is now [vayada-connection-plan.md](vayada-connection-plan.md). Claude asked whether to start building step 1. Flamur then said Creator Links should do all of this, and Vayada is just its first connection partner. Claude rewrote the plan that way (Creator Links makes the codes, Vayada reports the bookings) and asked whether to start building Creator Links itself. Waiting for Flamur's answer.
+
+Before that, the open question to Flamur was: **should we start with the hotels that already use Vayada's booking page?** Flamur confirmed that hotels use Vayada's booking page today, then paused the planning before answering.
 
 ## What Flamur said (direction, not final)
 
@@ -53,8 +59,59 @@ Bottom line: the spot we want is still free in both stores. ddriftt shows that M
 ## Finding: what Vayada has (read-only look at local Vayada notes, 2026-10-30)
 
 - Vayada has its own booking page, its own hotel system (PMS) and a finance part that can pay money out.
-- Vayada had an affiliate (creator commission) feature. Its old version was retired in September 2026 (VAY-1499, VAY-1500). The booking page still records referral clicks, using cookies. Our design avoids cookies.
+- Vayada had an affiliate (creator commission) feature. Its old version was retired in September 2026 (VAY-1499, VAY-1500). The booking page still records referral clicks, using cookies. Our design avoids cookies. *(Wrong: the code shows the booking page sets no cookies before the guest's privacy choice. See "Finding: Vayada's code" below.)*
 - A September 2026 working design (VAY-1056, "Shared affiliate interface and Marketplace journey") described the same idea as Creator Links: creators should earn even at hotels that don't use Vayada's PMS or booking page. It treated the Marketplace as the creators' home, and the Marketplace has since been removed.
+
+## Finding: Vayada's code (read only, 30 October)
+
+Flamur allowed a read-only look at Vayada's booking page code. Nothing in Vayada was changed. The app code is in `~/git/vayada-marketplace/vayada`; that checkout sits on an old branch in the middle of a merge, so read `origin/main` instead (this look used commit 8e3797d3e, exported with `git archive` to a scratch folder).
+
+Already there:
+
+- **Links fill in the booking.** The booking page (`apps/booking-web`, one subdomain per hotel such as `<slug>.booking.vayada.com`, or the hotel's own domain) reads `checkIn`, `checkOut`, `adults`, `children` and `promoCode` from the link and keeps them through the booking flow.
+- **No cookies.** The booking page sets no cookies before the guest's privacy choice (VAY-2223). Its analytics events need consent and send no cookies (VAY-2197).
+- **Bookings keep their code and status.** `booking.guest_bookings` has a status (confirmed, canceled, no_show, completed and others), with a log of every change in `booking.booking_status_events`. `booking.promo_applications` records the promo code a booking used. Bookings also carry a channel and a direct source (`booking_engine`, `social_media` and others), but no creator.
+- **Stays.** The PMS marks each booked room as checked in, in house or checked out (`pms.operational_booking_assignments`) and records no-shows. Nothing in the new backend seems to set a booking to `completed`, so check-out is the proof of stay.
+- **Switches.** Hotels turn modules on and off in the Feature Hub (`packages/feature-hub`): Add-ons, Financials, Inbox, Promos, Reviews. A "Creators" module would fit there.
+- **Sending events out.** `platform.outbox_events` and background jobs deliver events reliably. Nothing sends booking events to an outside system yet.
+- **Unused deep links.** `distribution.booking_deep_link_contexts` has a `referral_code` column and a token link that keeps dates and codes on the server, but no code uses it.
+
+Missing, for the Vayada side (written for the native design, which was then replaced: Creator Links does all of the work and Vayada is a connection partner; see the build plan):
+
+1. The creator on the booking, carried from the link the way `promoCode` is.
+2. The creator's perk on the page and in the price. Promo codes only give a percentage or fixed discount; a free extra like breakfast would be a free add-on.
+3. Booking updates to Creator Links: new, changed, cancelled, no-show, checked out.
+4. A "Creators" switch in the Feature Hub that connects the hotel to Creator Links.
+
+Warnings:
+
+- Vayada built a full creator program inside Vayada before: about 60 database changes for click capture, earnings and payouts. Its click capture never went live, and all of it was removed in VAY-2272 (migrations 0496–0504). Keep Vayada's part to the four pieces above; creators, commissions and payouts live in Creator Links.
+- Vayada's pricing is being rebuilt. Old price code answers "Pricing is unavailable while the TypeScript pricing system is rebuilt"; the new pricing already handles promo codes and last-minute discounts. The perk has to be built on the new pricing.
+
+## Technical approach Claude proposed (31 October, not approved)
+
+- **Parts:** one web app in TypeScript and Next.js, with screens for creators, hotels and us. One Postgres database for hotels, creators, codes, bookings, commissions and payouts. A daily job approves commissions 14 days after check-out and catches up on missed booking updates. A monthly job makes invoices and payouts. Login is through WorkOS. Payouts are done by hand at first, then Stripe. Hosting is Flamur's call (decision 6 in the build plan); for the test, Claude suggested Vercel with a Postgres database in the EU.
+- **The link:** a short address on our site (`<our site>/mia`) looks up the creator's code and sends the guest on to the hotel's booking page with the code added. On Vayada that is `<hotel>.booking.vayada.com/book?promoCode=MIA10`. No cookie is set, and only the click count is stored.
+- **Booking updates:** they arrive as signed messages. Each is saved once, even if it's sent twice, and matched to a creator by its code. A guest who types the code in by hand counts too.
+- **One plug per booking system** (an adapter), with four actions: connect, make a code, retire a code, read a booking update. A manual plug allows tests by hand. Vayada is the first real plug, and Mews comes next.
+- **What Vayada adds:** a Connect button (OAuth), making and retiring codes on top of its existing promo codes, and booking messages sent through its existing outbox. It also adds a list of recent changes, for catching up on lost messages.
+- **Order:** write down what Vayada accepts and sends. Then build Creator Links against a fake Vayada on the laptop, so no accounts are needed. Then build Vayada's side and test with one real hotel.
+
+## Finding: codes in Mews and Cloudbeds (31 October)
+
+- **Mews** calls codes "voucher codes". A voucher unlocks rates (`AssignedRateIds`) and has no discount of its own, so the discount sits in a creator rate the hotel sets up once. After the hotel adds our app, Creator Links can add a voucher and a code for each creator by itself (`vouchers/add`, `voucherCodes/add`, `voucherCodes/delete`). One voucher can have many codes. Sources: [vouchers](https://docs.mews.com/connector-api/operations/vouchers), [voucher codes](https://docs.mews.com/connector-api/operations/vouchercodes).
+- **Cloudbeds** ties each promo code to a rate plan. One code can be on several rate plans, and rate plans with a code aren't sent to OTAs. The newer API (v2) can create a rate plan with a `promoCode`, priced as a percentage or a fixed amount off another rate plan (`derivedRatePlanId`, `derivedType`, `derivedValue`). Each call needs a `roomTypeId`, so a rate per creator could mean one rate per creator per room type: 5 room types and 20 creators would make 100 rates. The `write:rate` permission it needs isn't in the listed permissions, so confirm with Cloudbeds. This corrects the 29 October research, which said Cloudbeds codes can only be made by hand. Source: [create a rate plan](https://developers.cloudbeds.com/reference/rateplancontrollercreate).
+- **Cloudbeds link options:** the booking page reads `promo`, `checkin`, `checkout`, `adults`, `kids`, `rate_plan`, `room_type`, `allotment_block_code` and `utm_source` from the link when it loads. The booking data (`getReservation`) has `source`, `origin` (its values aren't documented), `allotmentBlockCode` and custom fields, but no UTM or promo code field. Nobody has confirmed whether `utm_source` ends up on the booking. Sources: [link options](https://myfrontdesk.cloudbeds.com/hc/en-us/articles/32048321731739-Cloudbeds-Booking-Engine-Immersive-Experience-2-0-Everything-you-need-to-know), [getReservation](https://developers.cloudbeds.com/reference/get_getreservation-2).
+
+## Parked: Cloudbeds codes (31 October)
+
+Flamur thought it was too much hassle for the hotel to make a code by hand, and parked Cloudbeds. The last idea, still unchecked: after the hotel clicks Connect, Creator Links makes one creator rate with one code through the v2 API. Each creator's link then adds a tag (`utm_source=<creator>`) that tells us who sent the guest. Before choosing it, check three things:
+
+1. Cloudbeds lets our app create rates.
+2. Cloudbeds saves the tag on the booking.
+3. A lawyer is fine with the tag, which unlike a code is only there for tracking (CRE-17).
+
+A guest who types the code in by hand couldn't be matched to a creator. The other options are a rate per creator (many rates) or the email step.
 
 ## Explanations that worked for Flamur
 
@@ -66,12 +123,14 @@ Flamur understood the design best as one concrete example (hotel code BREAKFAST,
 
 ## Open questions for next time
 
-1. Start with hotels on Vayada's booking page? (Pending.)
-2. What exactly does "not separate from Vayada" mean? After that, rewrite the Vayada rule in AGENTS.md, docs/strategy.md and the project overview, and decide whether the work moves to Vayada's Linear.
+1. Start with hotels on Vayada's booking page? (Pending. Flamur wants a direct Vayada connection; see the update above.)
+2. ~~What exactly does "not separate from Vayada" mean?~~ Answered later on 30 October: a standalone tool that Vayada connects to directly. The rule in AGENTS.md, docs/strategy.md and the project overview now says so, and the work stays in this Linear workspace.
 3. Where do the creators come from now that the Vayada marketplace is gone? (CRE-8)
 4. When Mews comes: which Mews hotel can be the 2-week pilot? (CRE-7, CRE-14)
 5. Our own booking page as an extra channel: later, or never?
 6. Should we build the booking-email copy alongside?
+7. ~~Start building Creator Links itself?~~ Yes, on 31 October. Step 1 is built (CRE-18).
+8. Cloudbeds codes: parked on 31 October. See "Parked: Cloudbeds codes".
 
 ## The conversation, step by step
 
@@ -87,3 +146,17 @@ Flamur understood the design best as one concrete example (hotel code BREAKFAST,
 10. Flamur asked whether Vayada's booking page could be used. Claude reminded Flamur of the rule to keep this separate from Vayada. Flamur said it doesn't make sense to keep them separate right now. Claude looked at local Vayada notes and wrongly said Vayada has creators. Flamur corrected this: the marketplace is completely removed.
 11. Flamur confirmed that hotels use Vayada's booking page today. Claude recommended starting with those hotels. That question is still open.
 12. Flamur asked to save all the context in Linear, then to save everything.
+13. In a new session, Claude asked again whether to start with hotels on Vayada's booking page. Flamur: make Creator Links a standalone tool, with a direct integration between Creator Links and Vayada; not sure yet about the best way to integrate.
+14. Claude suggested treating Vayada like any other system, with a code per creator. Flamur: since we own Vayada, it can be far more seamless and native. Claude suggested the version without a code or an email step.
+15. Flamur allowed a read-only look at Vayada's code. Findings in "Finding: Vayada's code".
+16. Flamur asked for the findings simpler: Vayada already does most of the work, and three things need adding (the perk on the page, the creator on the booking, updates to Creator Links). Flamur said yes to writing down the build steps.
+17. Claude wrote the build plan, [vayada-connection-plan.md](vayada-connection-plan.md), also a Linear document, and asked whether to start building step 1.
+18. Flamur asked for the plan simpler, then asked whether recording the creator and giving the discount shouldn't be in Creator Links itself. Claude suggested a code per creator, made by Creator Links and filled in by the link, with Vayada only reporting bookings.
+19. Flamur: Creator Links should do all of this; Vayada is just the first connection partner. Claude rewrote the plan that way and asked whether to start building Creator Links itself.
+20. On 31 October, Flamur asked for the technical side of building Creator Links. Claude walked through it (see "Technical approach Claude proposed"). Flamur asked for it simpler and got four steps: the guest clicks the link and books with the discount filled in, Vayada tells us, the money is approved 14 days after the stay, and each month we bill the hotel and pay the creator.
+21. Flamur asked how the link works. A short address on our site sends the guest to the hotel's booking page with the creator's code added, and Vayada's page takes off the discount. That already works today, as long as the code exists in Vayada.
+22. Flamur asked what Creator Links does and what each connected system does, going forward without Vayada. Creator Links handles creators, links and codes, matching bookings, approval, billing and payouts. Each system only connects once, makes the code and reports bookings. We can build Vayada's part ourselves. For other systems, we use what they already offer, with fallbacks.
+23. Flamur asked how Mews and Cloudbeds would make codes. The findings are in "Finding: codes in Mews and Cloudbeds".
+24. Flamur asked for another way for Cloudbeds. Claude found the link tag (`utm_source`), but the hotel would still make one code by hand. Flamur said that's a hassle too. Claude suggested that Creator Links make that code itself through the v2 API.
+25. Flamur parked Cloudbeds for now.
+26. Flamur said yes to going back to building Creator Links itself. Claude created CRE-18 and built step 1: hotels, creators, a code and link for each creator, bookings entered by hand, and the link that fills in the code on the hotel's booking page. A replaced code keeps the link working. The admin needs a password everywhere except on the laptop. The type check, 23 tests, the production build and 18 end-to-end checks passed.

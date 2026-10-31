@@ -2,20 +2,22 @@
 
 Settled with Flamur on 2026-10-29. When a decision changes, update this file and the overview of the "First hotels" project in Linear.
 
-## Changes since 2026-10-29 (not final)
+## Changes since 2026-10-29
 
-From the planning chat on 2026-10-30. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
+From the planning chats on 2026-10-30 and 31. Decided: the Vayada point and the go for step 1. The rest is direction or advice. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
 
 - **Start small.** Flamur doesn't want to cover 100% of hotels at first. Start with the easiest way to hear about bookings and grow from there.
-- **Vayada.** Flamur said it doesn't make sense to keep Creator Links and Vayada separate right now. What that covers (code, company, Linear) isn't decided yet. Vayada's marketplace is completely removed, so Vayada has no creators. Some hotels use Vayada's booking page today.
-- **Recommended first step (not approved):** start with the hotels on Vayada's booking page. The guest still books on the hotel's own booking page, we see every booking and cancellation without anyone's approval, and those hotels can be the pilots. Mews comes next for hotels outside Vayada (1 pilot hotel, a code per creator), then the other ways.
+- **Vayada (decided 2026-10-30).** Creator Links is a standalone tool and does all of the work: creators, links, codes, which creator sent the guest, commissions and payouts. Vayada is just its first connection partner, like Mews and the others later. How that connection works isn't decided yet. Vayada's marketplace is completely removed, so Vayada has no creators. Some hotels use Vayada's booking page today.
+- **Recommended first step (not approved):** start with the Vayada connection, for the hotels on Vayada's booking page. The guest still books on the hotel's own booking page, we see every booking and cancellation without anyone's approval, and those hotels can be the pilots. Mews comes next for hotels outside Vayada (1 pilot hotel, a code per creator), then the other ways.
+- **Step 1 built (decided 2026-10-31).** Flamur gave the go to build Creator Links itself, step 1 of the build plan. It's in this repo (CRE-18) and runs on a laptop. The test with a real Vayada hotel is still to do.
+- **Vayada connection (recommended, not approved).** Creator Links makes a discount code for each creator in Vayada, and the creator's link fills it in on Vayada's booking page, so the guest types nothing and gives no email. Vayada tells Creator Links about each booking that used one of these codes, and later whether it was cancelled, a no-show or checked out. For that, Vayada adds a small partner connection, like the ones Mews and Cloudbeds offer: a hotel connects Creator Links once, Creator Links can make codes, and Vayada sends booking updates. Nothing about creators goes into Vayada. Vayada already has the codes, links that fill them in and booking statuses; the partner connection and the updates are new (checked on 2026-10-30, details in the planning notes). Build plan: [vayada-connection-plan.md](vayada-connection-plan.md).
 - **App stores checked:** none of the 1,009 Mews apps or 502 Cloudbeds apps pays creators for bookings on the hotel's own website. ddriftt (Mews) comes closest, but its guests book on the creator's page.
 
 ## The idea
 
 Creators and influencers share a link or code. When a guest books directly on the hotel's own website, the creator earns a commission. "Creator Links" is a working name.
 
-This started as a separate venture with no Vayada code, data or accounts. On 2026-10-30 Flamur said it doesn't make sense to keep it separate right now (see above).
+This started as a separate venture with no Vayada code, data or accounts. On 2026-10-30 Flamur decided it stays a standalone tool that Vayada connects to directly (see above).
 
 ## Must-haves
 
@@ -44,10 +46,11 @@ This started as a separate venture with no Vayada code, data or accounts. On 202
 
 Setup: the hotel types in its website, we find its booking system from its Book button, and it sees only the two steps for that system, with screenshots. A test booking confirms it works.
 
-Where codes can be created automatically (Mews, WebHotelier, Beds24, Mirai), each creator can get their own code and the email step can be skipped.
+Where codes can be created automatically (Vayada, Mews, WebHotelier, Beds24, Mirai), each creator can get their own code and the email step can be skipped.
 
 How we hear about bookings, per system:
 
+- **Vayada:** the first connection partner. Creator Links makes the codes and Vayada sends booking updates, so there's no email step and nobody else's approval is needed (see above).
 - **Mews:** its marketplace app, because Mews can't email outside addresses. Stays and cancellations come in automatically.
 - **Cloudbeds:** its marketplace "Connect app". Automatic.
 - **Apaleo, OPERA Cloud, Beds24:** their app store or partner connection. Automatic.
@@ -113,8 +116,8 @@ The hardest part is the pilot: we have to bring one Mews hotel and five Cloudbed
 - Do we bring the creators (a marketplace), or does each hotel bring its own (software)? Could Fluencify's creators seed the first hotels?
 - What do we charge: a share of each stay, a monthly fee, or both?
 - Which hotels can be the pilots?
-- Start with the hotels on Vayada's booking page?
-- What does "not separate from Vayada" cover: code, company, Linear?
+- Start with the Vayada connection, for the hotels on Vayada's booking page?
+- Build the Vayada connection as planned in [vayada-connection-plan.md](vayada-connection-plan.md)?
 - Where do the creators come from, now that Vayada's marketplace is gone?
 - Our own booking page as an extra channel next to the hotel's website: later, or never?
 
