@@ -30,6 +30,7 @@ Next.js 16 (App Router) and TypeScript, with Postgres through Drizzle. `npm run 
 - `src/dev/` holds the pretend Vayada that the tests use, and that `npm run fake-vayada` runs on a laptop. `npm run catch-up` fetches missed booking updates for every connected hotel; it needs DATABASE_URL.
 - To change the schema, edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 - `npm test` runs the tests.
+- The code is on GitHub, in the private repo [FlamurMaliqi/creator-links](https://github.com/FlamurMaliqi/creator-links).
 
 ## Rules
 
