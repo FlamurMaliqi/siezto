@@ -9,6 +9,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <nav>
           <Link href="/admin/hotels">Hotels</Link>
           <Link href="/admin/creators">Creators</Link>
+          <Link href="/admin/billing">Billing</Link>
         </nav>
       </header>
       {children}

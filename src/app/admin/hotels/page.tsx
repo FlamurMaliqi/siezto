@@ -32,6 +32,7 @@ export default async function HotelsPage({
                 <th>Booking system</th>
                 <th>Guest discount</th>
                 <th>Commission</th>
+                <th>Creator&apos;s share</th>
                 <th>Creators</th>
                 <th>Bookings</th>
               </tr>
@@ -45,6 +46,7 @@ export default async function HotelsPage({
                   <td>{bookingSystems[hotel.bookingSystem]?.label ?? hotel.bookingSystem}</td>
                   <td>{hotel.discountPercent}%</td>
                   <td>{formatBps(hotel.commissionBps)}</td>
+                  <td>{formatBps(hotel.creatorBps)}</td>
                   <td>{hotel.creatorCount}</td>
                   <td>{hotel.bookingCount}</td>
                 </tr>
@@ -84,6 +86,10 @@ export default async function HotelsPage({
             <input name="commissionPercent" inputMode="decimal" defaultValue="10" required />
           </label>
         </div>
+        <label>
+          Creator&apos;s share of the room price (%)
+          <input name="creatorPercent" inputMode="decimal" placeholder="Up to the commission. Creator Links keeps the rest." required />
+        </label>
         <button>Add hotel</button>
       </form>
     </main>

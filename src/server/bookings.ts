@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { type BookingStatus, bookings, codes, creators, links } from "@/db/schema";
+import { type BookingStatus, bookings, codes, commissions, creators, invoices, links } from "@/db/schema";
 import { InputError, isUuid } from "./errors";
 
 export type NewBooking = {
@@ -53,12 +53,18 @@ export async function listBookingsForHotel(db: Db, hotelId: string) {
       source: bookings.source,
       code: codes.code,
       creatorName: creators.name,
+      // Once billed: the commission as it was billed, and its invoice.
+      billedCents: commissions.commissionCents,
+      invoiceId: invoices.id,
+      invoiceNumber: invoices.number,
     })
     .from(bookings)
     // A booking whose code was taken off has no creator.
     .leftJoin(codes, eq(codes.id, bookings.codeId))
     .leftJoin(links, eq(links.id, codes.linkId))
     .leftJoin(creators, eq(creators.id, links.creatorId))
+    .leftJoin(commissions, eq(commissions.bookingId, bookings.id))
+    .leftJoin(invoices, eq(invoices.id, commissions.invoiceId))
     .where(eq(bookings.hotelId, hotelId))
     .orderBy(desc(bookings.checkIn));
 }

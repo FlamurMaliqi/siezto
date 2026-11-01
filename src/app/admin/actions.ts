@@ -7,9 +7,10 @@ import { bookingStatuses } from "@/db/schema";
 import { BookingSystemError, bookingSystemNames, type Connector, connectorFor } from "@/lib/booking-systems";
 import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
 import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
+import { billMonth, markInvoicePaid, markPayoutPaid } from "@/server/billing";
 import { addBooking, setBookingStatus } from "@/server/bookings";
 import { catchUp, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
-import { createCreator, getCreator } from "@/server/creators";
+import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { createHotel, getHotel } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
@@ -21,19 +22,24 @@ import { connectReturnUrl } from "@/server/public-url";
 const codeRule = "Codes are 3 to 20 letters or numbers, like MIA10.";
 const discountRule = "The discount is a whole percentage from 1 to 90.";
 
-const hotelForm = z.object({
-  name: z.string().trim().min(1, { error: "Give the hotel a name." }),
-  bookingSystem: z.enum(bookingSystemNames, { error: "Pick the hotel's booking system." }),
-  bookingPageUrl: z
-    .url({ protocol: /^https$/, error: "Enter the booking page's address, starting with https://." })
-    .transform((url) => new URL(url).origin),
-  discountPercent: z.coerce
-    .number({ error: discountRule })
-    .int({ error: discountRule })
-    .min(1, { error: discountRule })
-    .max(90, { error: discountRule }),
-  commissionPercent: field(readCommission, "The commission is a percentage like 10 or 8.5."),
-});
+const hotelForm = z
+  .object({
+    name: z.string().trim().min(1, { error: "Give the hotel a name." }),
+    bookingSystem: z.enum(bookingSystemNames, { error: "Pick the hotel's booking system." }),
+    bookingPageUrl: z
+      .url({ protocol: /^https$/, error: "Enter the booking page's address, starting with https://." })
+      .transform((url) => new URL(url).origin),
+    discountPercent: z.coerce
+      .number({ error: discountRule })
+      .int({ error: discountRule })
+      .min(1, { error: discountRule })
+      .max(90, { error: discountRule }),
+    commissionPercent: field(readCommission, "The commission is a percentage like 10 or 8.5."),
+    creatorPercent: field(readShare, "The creator's share is a percentage like 8 or 7.5."),
+  })
+  .refine((hotel) => hotel.creatorPercent <= hotel.commissionPercent, {
+    error: "The creator's share can't be more than the commission.",
+  });
 
 const creatorForm = z.object({
   name: z.string().trim().min(1, { error: "Give the creator a name." }),
@@ -43,6 +49,10 @@ const creatorForm = z.object({
     .trim()
     .refine((email) => email === "" || z.email().safeParse(email).success, { error: "Check the email address." })
     .transform((email) => email || null),
+  payoutDetails: z
+    .string()
+    .trim()
+    .transform((details) => details || null),
 });
 
 const linkForm = z.object({
@@ -71,9 +81,11 @@ const bookingForm = z
 
 export async function createHotelAction(formData: FormData) {
   const back = "/admin/hotels";
-  const { commissionPercent, ...hotel } = parse(hotelForm, formData, back);
+  const { commissionPercent, creatorPercent, ...hotel } = parse(hotelForm, formData, back);
   const db = await getDb();
-  const created = await attempt(back, () => createHotel(db, { ...hotel, commissionBps: commissionPercent }));
+  const created = await attempt(back, () =>
+    createHotel(db, { ...hotel, commissionBps: commissionPercent, creatorBps: creatorPercent }),
+  );
   redirect(`/admin/hotels/${created.id}`);
 }
 
@@ -142,6 +154,36 @@ export async function setBookingStatusAction(hotelId: string, bookingId: string,
   redirect(back);
 }
 
+export async function setPayoutDetailsAction(creatorId: string, formData: FormData) {
+  const back = "/admin/creators";
+  const details = String(formData.get("payoutDetails") ?? "").trim();
+  if (!details) fail(back, "Enter where the creator's money goes, like an IBAN or a PayPal address.");
+  const db = await getDb();
+  await attempt(back, () => setPayoutDetails(db, creatorId, details));
+  redirect(back);
+}
+
+export async function billMonthAction(formData: FormData) {
+  const back = "/admin/billing";
+  const db = await getDb();
+  await attempt(back, () => billMonth(db, String(formData.get("month") ?? "")));
+  redirect(back);
+}
+
+export async function markInvoicePaidAction(invoiceId: string) {
+  const back = "/admin/billing";
+  const db = await getDb();
+  await attempt(back, () => markInvoicePaid(db, invoiceId));
+  redirect(back);
+}
+
+export async function markPayoutPaidAction(payoutId: string) {
+  const back = "/admin/billing";
+  const db = await getDb();
+  await attempt(back, () => markPayoutPaid(db, payoutId));
+  redirect(back);
+}
+
 // Sends the hotel to its booking system to approve Creator Links.
 export async function connectAction(hotelId: string) {
   const { db, hotel, connector } = await hotelConnector(hotelId);
@@ -204,6 +246,11 @@ function field<T>(read: (value: string) => T | null, error: string) {
 function readCommission(value: string): number | null {
   const bps = parsePercentToBps(value);
   return bps !== null && bps >= 1 && bps <= 10000 ? bps : null;
+}
+
+function readShare(value: string): number | null {
+  const bps = parsePercentToBps(value);
+  return bps !== null && bps <= 10000 ? bps : null;
 }
 
 function parse<T>(schema: z.ZodType<T>, formData: FormData, back: string): T {

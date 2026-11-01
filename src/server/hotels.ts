@@ -12,10 +12,15 @@ export type NewHotel = {
   bookingPageUrl: string;
   discountPercent: number;
   commissionBps: number;
+  // Without it, the creator gets the whole commission.
+  creatorBps?: number;
 };
 
 export async function createHotel(db: Db, hotel: NewHotel): Promise<Hotel> {
-  const [row] = await db.insert(hotels).values(hotel).returning();
+  const [row] = await db
+    .insert(hotels)
+    .values({ ...hotel, creatorBps: hotel.creatorBps ?? hotel.commissionBps })
+    .returning();
   return row;
 }
 

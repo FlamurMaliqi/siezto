@@ -1,6 +1,6 @@
 # Build plan: the Vayada connection
 
-Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18), and so is **Creator Links' side of step 2** (CRE-19), tested against a pretend Vayada. Vayada's side of step 2 and the later steps aren't approved yet.
+Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18), and so are **Creator Links' side of step 2** (CRE-19), tested against a pretend Vayada, and **step 3**, billing by hand (CRE-20). Vayada's side of step 2 and step 4 aren't approved yet.
 
 Flamur decided that Creator Links does all of the work and Vayada is just its first connection partner, like Mews and the others later. Nothing about creators goes into Vayada. The reasons are in [strategy.md](strategy.md); what Vayada's code already has is in [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), under "Finding: Vayada's code". Linear has the same plan as a project document.
 
@@ -93,6 +93,13 @@ Creator Links (CRE-12, CRE-13):
 - Creators see their bookings and earnings. Hotels see their creators, their bookings and what they owe.
 
 **Done when:** a test month gives the hotel a correct invoice and the creator a correct payout.
+
+**Status, 1 November:** built (CRE-20). A booking's commission is approved 14 days after its check-out date, unless it was cancelled, a no-show, or its code was taken off. Once a month is over, the admin's Billing page bills it: one invoice per hotel and one payout per creator (one per currency, if there are several), for every commission approved by the month's end and not billed before. Each commission is fixed when it's billed, so later changes to the booking or the rates don't change a sent invoice. Each invoice and payout is a page to print or send, the creator's payout details are kept encrypted, and each one is marked paid by hand.
+
+- The hotel pays its commission on the room price only. How much of it the creator gets is a setting per hotel, the creator's share, because the split is still Flamur's call (CRE-8). Hotels made before this give the creator the whole commission until someone sets it.
+- Not yet a legal invoice: Creator Links' company details, VAT and payment terms are missing, so for the first test, copy the numbers into a real invoice.
+- A booking cancelled after its commission was billed needs a correction by hand; there are no credit notes yet.
+- Still to come: automatic payouts (Stripe Connect and the others in CRE-13), tax forms, and pages where creators and hotels see their own numbers.
 
 ## Step 4: more connections
 

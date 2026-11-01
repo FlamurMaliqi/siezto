@@ -15,6 +15,13 @@
       "when": 1793466017418,
       "tag": "0001_vayada_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793470094945,
+      "tag": "0002_billing",
+      "breakpoints": true
     }
   ]
 }

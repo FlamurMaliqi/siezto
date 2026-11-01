@@ -14,13 +14,17 @@ export const hotels = pgTable(
     bookingPageUrl: text("booking_page_url").notNull(),
     // What guests get off with a creator's code, in percent.
     discountPercent: integer("discount_percent").notNull(),
-    // What the hotel pays on a stay, in basis points: 1000 is 10%.
+    // What the hotel pays on a stay's room price, in basis points: 1000 is 10%.
     commissionBps: integer("commission_bps").notNull(),
+    // The creator's part of it, also of the room price. Creator Links keeps
+    // the rest: 800 of a 1000 commission leaves 2% for Creator Links.
+    creatorBps: integer("creator_bps").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
     check("hotels_discount_percent_range", sql`${t.discountPercent} between 1 and 90`),
     check("hotels_commission_bps_range", sql`${t.commissionBps} between 1 and 10000`),
+    check("hotels_creator_bps_range", sql`${t.creatorBps} between 0 and ${t.commissionBps}`),
   ],
 );
 
@@ -30,6 +34,8 @@ export const creators = pgTable("creators", {
   // Lowercase, used in links and codes: mia, sara-travels.
   handle: text("handle").notNull().unique(),
   email: text("email"),
+  // Where the creator's money goes, like an IBAN or a PayPal address, encrypted.
+  payoutDetails: text("payout_details"),
   createdAt: createdAt(),
 });
 
@@ -174,3 +180,71 @@ export const receivedEvents = pgTable(
   },
   (t) => [primaryKey({ columns: [t.bookingSystem, t.eventId] })],
 );
+
+// Each month is billed once, after it's over.
+export const billedMonths = pgTable("billed_months", {
+  // Like "2026-10".
+  month: text("month").primaryKey(),
+  billedAt: timestamp("billed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// What a hotel owes Creator Links for a month, per currency.
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Like CL-202610-1.
+    number: text("number").notNull().unique(),
+    hotelId: uuid("hotel_id")
+      .notNull()
+      .references(() => hotels.id),
+    month: text("month")
+      .notNull()
+      .references(() => billedMonths.month),
+    currency: text("currency").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    createdAt: createdAt(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("invoices_hotel_month_currency_unique").on(t.hotelId, t.month, t.currency)],
+);
+
+// What Creator Links owes a creator for a month, per currency.
+export const payouts = pgTable(
+  "payouts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => creators.id),
+    month: text("month")
+      .notNull()
+      .references(() => billedMonths.month),
+    currency: text("currency").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    createdAt: createdAt(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("payouts_creator_month_currency_unique").on(t.creatorId, t.month, t.currency)],
+);
+
+// A booking's commission, as it was billed: on one invoice and one payout.
+// It stays as it was, even if the booking or the hotel's rates change later.
+export const commissions = pgTable("commissions", {
+  bookingId: uuid("booking_id")
+    .primaryKey()
+    .references(() => bookings.id),
+  invoiceId: uuid("invoice_id")
+    .notNull()
+    .references(() => invoices.id),
+  payoutId: uuid("payout_id")
+    .notNull()
+    .references(() => payouts.id),
+  approvedOn: date("approved_on", { mode: "string" }).notNull(),
+  // The room price, the rates, and what the hotel pays and the creator gets.
+  roomCents: integer("room_cents").notNull(),
+  commissionBps: integer("commission_bps").notNull(),
+  creatorBps: integer("creator_bps").notNull(),
+  commissionCents: integer("commission_cents").notNull(),
+  creatorCents: integer("creator_cents").notNull(),
+});

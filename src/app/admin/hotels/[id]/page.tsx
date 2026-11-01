@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses } from "@/db/schema";
 import { bookingSystems, connectorFor } from "@/lib/booking-systems";
+import { approvalDate, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
@@ -32,6 +33,24 @@ const statusLabels: Record<BookingStatus, string> = {
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 const formatTime = (time: Date) => `${timeFormat.format(time)} UTC`;
+
+type BookingRow = Awaited<ReturnType<typeof listBookingsForHotel>>[number];
+
+// What the hotel owes on a booking, and where that stands.
+function commissionNote(booking: BookingRow, rates: { commissionBps: number; creatorBps: number }, onDay: string) {
+  if (booking.invoiceId) {
+    return (
+      <>
+        {formatCents(booking.billedCents ?? 0, booking.currency)} ·{" "}
+        <Link href={`/admin/billing/invoices/${booking.invoiceId}`}>{booking.invoiceNumber}</Link>
+      </>
+    );
+  }
+  if (!earnsCommission({ status: booking.status, hasCode: booking.code !== null })) return "–";
+  const { commissionCents: owed } = commissionCents(booking.amountCents - booking.extrasCents, rates);
+  const approvedOn = approvalDate(booking.checkOut);
+  return `${formatCents(owed, booking.currency)} · ${approvedOn <= onDay ? "approved" : `waiting until ${approvedOn}`}`;
+}
 
 const statusOptions = bookingStatuses.map((status) => (
   <option key={status} value={status}>
@@ -65,6 +84,7 @@ export default async function HotelPage({
   const canConnect = connectorFor(hotel.bookingSystem) !== null;
   const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
   const codesToSend = connected && links.some((link) => link.code && !link.codeSent);
+  const onDay = today();
 
   return (
     <main>
@@ -74,7 +94,8 @@ export default async function HotelPage({
       <h1>{hotel.name}</h1>
       <p className="note">
         {systemLabel} · <a href={hotel.bookingPageUrl}>{hotel.bookingPageUrl}</a> · guests get{" "}
-        {hotel.discountPercent}% off · commission {formatBps(hotel.commissionBps)}
+        {hotel.discountPercent}% off · commission {formatBps(hotel.commissionBps)}, of which the creator gets{" "}
+        {formatBps(hotel.creatorBps)}
       </p>
       <ErrorNote message={error} />
 
@@ -221,6 +242,7 @@ export default async function HotelPage({
                 <th>Room price</th>
                 <th>From</th>
                 <th>Status</th>
+                <th>Commission</th>
               </tr>
             </thead>
             <tbody>
@@ -248,6 +270,7 @@ export default async function HotelPage({
                       statusLabels[booking.status]
                     )}
                   </td>
+                  <td>{commissionNote(booking, hotel, onDay)}</td>
                 </tr>
               ))}
             </tbody>

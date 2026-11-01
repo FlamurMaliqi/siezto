@@ -135,7 +135,8 @@ th {
   margin: 8px 0 12px;
 }
 
-.buttons .note {
+.buttons .note,
+.inline .note {
   margin: 0;
 }
 
@@ -156,4 +157,18 @@ button {
 
 .form button {
   justify-self: start;
+}
+
+tfoot th {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Invoices and payouts print without the admin around them. */
+@media print {
+  .admin-header,
+  .no-print,
+  form {
+    display: none;
+  }
 }
