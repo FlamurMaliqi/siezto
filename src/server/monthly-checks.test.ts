@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Db, openEmbeddedDb } from "@/db";
-import { type BookingStatus, bookings } from "@/db/schema";
+import { type BookingStatus, bookings, connections } from "@/db/schema";
 import { billMonth, getInvoice, listInvoices } from "./billing";
 import { listBookingsForHotel } from "./bookings";
+import { takeInEvent } from "./connections";
 import { createCreator } from "./creators";
 import { listOutbox, type Mailer, outboxMailer } from "./email";
 import { InputError } from "./errors";
@@ -149,7 +150,8 @@ describe("the hotel's link", () => {
     expect(await billedReferences("Hotel Alpina", "2026-10")).toEqual(["C", "B"]);
     expect(await billedReferences("Seehof", "2026-10")).toEqual(["S"]);
 
-    // The booking's status stays as reported, and the mark keeps it off later bills too.
+    // A check-out typed in by hand doesn't win over the mark. The booking's
+    // status stays as it was, and the mark keeps it off later bills too.
     const a = (await listBookingsForHotel(db, hotelIds["Hotel Alpina"])).find((listed) => listed.reference === "A");
     expect(a).toMatchObject({ status: "checked_out", hotelMark: "cancelled", invoiceId: null });
     await run("2026-12-01");
@@ -241,5 +243,91 @@ describe("on the 8th", () => {
 
     await run("2026-11-08");
     expect(await billedReferences("Hotel Alpina", "2026-10")).toEqual(["C", "G", "A", "B"]);
+  });
+});
+
+describe("when the booking system reports the check-out", () => {
+  // Bergsee is connected to Vayada, which reports its bookings itself.
+  async function report(status: BookingStatus, version: number) {
+    await takeInEvent(db, "vayada", {
+      type: "booking",
+      eventId: `bergsee-${version}`,
+      externalHotelId: "bergsee-1",
+      booking: {
+        bookingId: "vayada-booking-1",
+        reference: "V",
+        version,
+        status,
+        code: "LENA10",
+        checkIn: "2026-10-01",
+        checkOut: "2026-10-04",
+        currency: "EUR",
+        amountCents: 50000,
+        extrasCents: 0,
+      },
+    });
+  }
+
+  const bergseeCheck = async () => (await listChecks(db)).find((check) => check.hotelName === "Bergsee");
+
+  beforeEach(async () => {
+    const bergsee = await createHotel(db, {
+      name: "Bergsee",
+      bookingSystem: "vayada",
+      bookingPageUrl: "https://bergsee.booking.vayada.com",
+      discountPercent: 10,
+      commissionBps: 1000,
+      creatorBps: 800,
+    });
+    await setCheckEmail(db, bergsee.id, "desk@bergsee.example.com");
+    await db
+      .insert(connections)
+      .values({ hotelId: bergsee.id, bookingSystem: "vayada", externalHotelId: "bergsee-1", externalHotelName: "Bergsee" });
+    const lena = await createCreator(db, { name: "Lena", handle: "lena", email: null });
+    await addCreatorToHotel(db, { hotelId: bergsee.id, creatorId: lena.id, slug: "lena-bergsee", code: "LENA10" });
+    await report("confirmed", 1);
+  });
+
+  it("counts the stay when the check-out comes after the hotel's mark", async () => {
+    await run("2026-11-01");
+    const token = await linkTokenFor("desk@bergsee.example.com");
+    await markBooking(db, { token, bookingId: await bookingId("V"), mark: "cancelled" }, "2026-11-02");
+    expect(await bergseeCheck()).toMatchObject({ bookingCount: 1, markedCount: 1 });
+
+    await report("checked_out", 2);
+    expect((await getCheck(db, token, "2026-11-03"))?.bookings).toMatchObject([
+      { reference: "V", checkOutReportedBy: "Vayada" },
+    ]);
+    expect(await bergseeCheck()).toMatchObject({ markedCount: 0 });
+    await run("2026-11-08");
+    expect(await billedReferences("Bergsee", "2026-10")).toEqual(["V"]);
+  });
+
+  it("shows a check-out reported first on the list, and takes no mark for it", async () => {
+    await report("checked_out", 2);
+    await run("2026-11-01");
+    const token = await linkTokenFor("desk@bergsee.example.com");
+
+    expect((await getCheck(db, token, "2026-11-02"))?.bookings).toMatchObject([
+      { reference: "V", checkOutReportedBy: "Vayada", mark: null },
+    ]);
+    await expect(
+      markBooking(db, { token, bookingId: await bookingId("V"), mark: "no_show" }, "2026-11-02"),
+    ).rejects.toThrow("Vayada reported that the guest checked out, so this booking counts as a stay.");
+    await run("2026-11-08");
+    expect(await billedReferences("Bergsee", "2026-10")).toEqual(["V"]);
+  });
+
+  it("keeps the hotel's mark when the booking system reports anything else", async () => {
+    await run("2026-11-01");
+    const token = await linkTokenFor("desk@bergsee.example.com");
+    await markBooking(db, { token, bookingId: await bookingId("V"), mark: "no_show" }, "2026-11-02");
+    await report("confirmed", 2);
+
+    expect((await getCheck(db, token, "2026-11-03"))?.bookings).toMatchObject([
+      { reference: "V", checkOutReportedBy: null, mark: "no_show" },
+    ]);
+    await run("2026-11-08");
+    expect(await billedReferences("Bergsee", "2026-10")).toEqual([]);
   });
 });

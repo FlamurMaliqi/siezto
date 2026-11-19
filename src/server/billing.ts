@@ -42,8 +42,14 @@ import {
 import { InputError, isUniqueViolation, isUuid } from "./errors";
 import { decrypt } from "./secrets";
 
+// checkOutReported() from src/lib/commission.ts, in SQL: the booking system
+// reported that the guest checked out, which wins over the hotel's mark.
+export const checkOutReportedSql = () =>
+  sql`(${bookings.status} = 'checked_out' and ${bookings.source} <> 'manual')`;
+
 // The bookings a month's bill takes in: approved by the month's end, not
-// billed before, and not marked by the hotel in a monthly check. Where the
+// billed before, and not marked by the hotel in a monthly check, unless the
+// booking system reported the check-out. Where the
 // hotel got a list for the month, only the bookings on it: one that came in
 // after the list waits for next month's. The list on the 1st comes from here
 // too, so it shows what the bill on the 8th would take in.
@@ -87,7 +93,7 @@ export function dueForBill(db: Db, month: string, hotelId?: string) {
         inArray(bookings.status, ["confirmed", "checked_out"]),
         // Approved by the month's end.
         lte(bookings.checkOut, addDays(lastDayOfMonth(month), -approvalDays)),
-        notExists(marked),
+        or(checkOutReportedSql(), notExists(marked)),
         or(notExists(listMade), exists(onList)),
       ),
     )

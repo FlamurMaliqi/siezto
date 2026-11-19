@@ -2,8 +2,17 @@ import { randomBytes } from "node:crypto";
 import { and, asc, count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { billedMonths, bookings, type CheckMark, codes, hotels, monthlyCheckBookings, monthlyChecks } from "@/db/schema";
-import { billingDay, formatDay, formatMonth, markingDeadline, monthBefore, today } from "@/lib/commission";
-import { billMonth, dueForBill } from "./billing";
+import { bookingSystems, isBookingSystem } from "@/lib/booking-systems";
+import {
+  billingDay,
+  checkOutReported,
+  formatDay,
+  formatMonth,
+  markingDeadline,
+  monthBefore,
+  today,
+} from "@/lib/commission";
+import { billMonth, checkOutReportedSql, dueForBill } from "./billing";
 import type { Email, Mailer } from "./email";
 import { InputError, isUuid } from "./errors";
 
@@ -168,8 +177,15 @@ async function findCheck(db: Db, token: string) {
   return check ?? null;
 }
 
+// The booking system's name for the hotel, from a booking's source.
+function systemLabel(source: string): string {
+  return isBookingSystem(source) ? bookingSystems[source].label : source;
+}
+
 // The hotel's list, opened with the secret in its link. Null when the link
 // is wrong. After the deadline it's closed and shows no bookings anymore.
+// A booking whose check-out the booking system reported names that system
+// in checkOutReportedBy: it counts as a stay whatever the hotel marked.
 export async function getCheck(db: Db, token: string, onDay = today()) {
   const check = await findCheck(db, token);
   if (!check) return null;
@@ -186,6 +202,8 @@ export async function getCheck(db: Db, token: string, onDay = today()) {
           currency: bookings.currency,
           code: codes.code,
           mark: monthlyCheckBookings.mark,
+          status: bookings.status,
+          source: bookings.source,
         })
         .from(monthlyCheckBookings)
         .innerJoin(bookings, eq(bookings.id, monthlyCheckBookings.bookingId))
@@ -193,11 +211,21 @@ export async function getCheck(db: Db, token: string, onDay = today()) {
         .where(eq(monthlyCheckBookings.checkId, check.id))
         .orderBy(asc(bookings.checkIn), asc(bookings.reference))
     : [];
-  return { hotelName: check.hotelName, month: check.month, deadline, open, bookings: listed };
+  return {
+    hotelName: check.hotelName,
+    month: check.month,
+    deadline,
+    open,
+    bookings: listed.map(({ status, source, ...booking }) => ({
+      ...booking,
+      checkOutReportedBy: checkOutReported({ status, source }) ? systemLabel(source) : null,
+    })),
+  };
 }
 
 // Marks a booking on the hotel's list, or takes the mark off (null). Only
-// for bookings on that list, and only until the deadline.
+// for bookings on that list, only until the deadline, and not once the
+// booking system reported the check-out: then it counts as a stay.
 export async function markBooking(
   db: Db,
   input: { token: string; bookingId: string; mark: CheckMark | null },
@@ -207,14 +235,22 @@ export async function markBooking(
   if (!check) throw new InputError("This link doesn't work.");
   const deadline = markingDeadline(check.month);
   if (onDay > deadline) throw new InputError(`This check closed on ${formatDay(deadline)}.`);
-  const [marked] = isUuid(input.bookingId)
+  const onList = and(eq(monthlyCheckBookings.checkId, check.id), eq(monthlyCheckBookings.bookingId, input.bookingId));
+  const [listed] = isUuid(input.bookingId)
     ? await db
-        .update(monthlyCheckBookings)
-        .set({ mark: input.mark, markedAt: input.mark ? new Date() : null })
-        .where(and(eq(monthlyCheckBookings.checkId, check.id), eq(monthlyCheckBookings.bookingId, input.bookingId)))
-        .returning({ bookingId: monthlyCheckBookings.bookingId })
+        .select({ status: bookings.status, source: bookings.source })
+        .from(monthlyCheckBookings)
+        .innerJoin(bookings, eq(bookings.id, monthlyCheckBookings.bookingId))
+        .where(onList)
     : [];
-  if (!marked) throw new InputError("That booking isn't on this list.");
+  if (!listed) throw new InputError("That booking isn't on this list.");
+  if (checkOutReported(listed)) {
+    throw new InputError(`${systemLabel(listed.source)} reported that the guest checked out, so this booking counts as a stay.`);
+  }
+  await db
+    .update(monthlyCheckBookings)
+    .set({ mark: input.mark, markedAt: input.mark ? new Date() : null })
+    .where(onList);
 }
 
 // Where each hotel's check stands, newest month first.
@@ -229,11 +265,15 @@ export async function listChecks(db: Db) {
       sentAt: monthlyChecks.sentAt,
       sentTo: monthlyChecks.sentTo,
       bookingCount: count(monthlyCheckBookings.bookingId),
-      markedCount: count(monthlyCheckBookings.mark),
+      // Only the marks that count: not on bookings whose check-out the booking system reported.
+      markedCount: count(
+        sql`case when ${monthlyCheckBookings.mark} is not null and not ${checkOutReportedSql()} then 1 end`,
+      ),
     })
     .from(monthlyChecks)
     .innerJoin(hotels, eq(hotels.id, monthlyChecks.hotelId))
     .leftJoin(monthlyCheckBookings, eq(monthlyCheckBookings.checkId, monthlyChecks.id))
+    .leftJoin(bookings, eq(bookings.id, monthlyCheckBookings.bookingId))
     .groupBy(monthlyChecks.id, hotels.name)
     .orderBy(desc(monthlyChecks.month), asc(hotels.name));
 }

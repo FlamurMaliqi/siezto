@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses, type CheckMark } from "@/db/schema";
 import { bookingSystems, connectorFor, connects } from "@/lib/booking-systems";
-import { approvalDate, commissionCents, earnsCommission, today } from "@/lib/commission";
+import { approvalDate, checkOutReported, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
@@ -52,7 +52,8 @@ function commissionNote(booking: BookingRow, rates: { commissionBps: number; cre
       </>
     );
   }
-  if (booking.hotelMark || !earnsCommission({ status: booking.status, hasCode: booking.code !== null })) return "–";
+  const marked = booking.hotelMark !== null && !checkOutReported(booking);
+  if (marked || !earnsCommission({ status: booking.status, hasCode: booking.code !== null })) return "–";
   const { commissionCents: owed } = commissionCents(booking.amountCents - booking.extrasCents, rates);
   const approvedOn = approvalDate(booking.checkOut);
   return `${formatCents(owed, booking.currency)} · ${approvedOn <= onDay ? "approved" : `waiting until ${approvedOn}`}`;
@@ -297,7 +298,13 @@ export default async function HotelPage({
                     ) : (
                       statusLabels[booking.status]
                     )}
-                    {booking.hotelMark && <span className="note"> · {hotelMarkLabels[booking.hotelMark]}</span>}
+                    {booking.hotelMark && (
+                      <span className="note">
+                        {" "}
+                        · {hotelMarkLabels[booking.hotelMark]}
+                        {checkOutReported(booking) && `, but ${systemLabel} reported the check-out, which wins`}
+                      </span>
+                    )}
                   </td>
                   <td>{commissionNote(booking, hotel, onDay)}</td>
                 </tr>

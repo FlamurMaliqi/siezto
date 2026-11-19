@@ -34,6 +34,15 @@ export function commissionCents(roomCents: number, rates: { commissionBps: numbe
 // and the bill goes out on the 8th.
 export const lastMarkingDay = 7;
 
+// When the booking system itself reports that the guest checked out, that
+// wins over the hotel's mark, and the booking earns, also when the report
+// came after the mark. In every other case the hotel's mark wins (Flamur,
+// 2026-11-20). A status typed in by hand isn't a report from the booking
+// system. billing.ts has the same rule in SQL.
+export function checkOutReported(booking: { status: BookingStatus; source: string }): boolean {
+  return booking.status === "checked_out" && booking.source !== "manual";
+}
+
 export function markingDeadline(month: string): string {
   return addDays(lastDayOfMonth(month), lastMarkingDay);
 }

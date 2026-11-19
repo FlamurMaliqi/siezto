@@ -76,27 +76,31 @@ export default async function CheckPage({
                       <code>{booking.code ?? "–"}</code>
                     </td>
                     <td>
-                      <form method="post" action={`/check/${token}/mark`} className="inline">
-                        <input type="hidden" name="bookingId" value={booking.id} />
-                        {booking.mark ? (
-                          <>
-                            <strong>{markLabels[booking.mark]}</strong>
-                            <button name="mark" value="">
-                              Undo
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <span className="note">A stay</span>
-                            <button name="mark" value="cancelled">
-                              {markLabels.cancelled}
-                            </button>
-                            <button name="mark" value="no_show">
-                              {markLabels.no_show}
-                            </button>
-                          </>
-                        )}
-                      </form>
+                      {booking.checkOutReportedBy ? (
+                        `Checked out (reported by ${booking.checkOutReportedBy})`
+                      ) : (
+                        <form method="post" action={`/check/${token}/mark`} className="inline">
+                          <input type="hidden" name="bookingId" value={booking.id} />
+                          {booking.mark ? (
+                            <>
+                              <strong>{markLabels[booking.mark]}</strong>
+                              <button name="mark" value="">
+                                Undo
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <span className="note">A stay</span>
+                              <button name="mark" value="cancelled">
+                                {markLabels.cancelled}
+                              </button>
+                              <button name="mark" value="no_show">
+                                {markLabels.no_show}
+                              </button>
+                            </>
+                          )}
+                        </form>
+                      )}
                     </td>
                   </tr>
                 ))}
