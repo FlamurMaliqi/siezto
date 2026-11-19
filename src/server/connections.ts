@@ -3,20 +3,25 @@ import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { bookings, codes, connectRequests, connections, hotels, receivedEvents } from "@/db/schema";
 import {
+  type ApprovalConnector,
   type BookingSystem,
   BookingSystemError,
   type BookingSystemEvent,
   type BookingUpdate,
+  type ConnectedHotel,
   type Connector,
+  type KeyConnector,
+  makesCodes,
   type Session,
 } from "@/lib/booking-systems";
-import { InputError, isUniqueViolation } from "./errors";
+import { InputError, isUniqueViolation, isUuid } from "./errors";
 import { decrypt, encrypt } from "./secrets";
 
 // Connecting a hotel to its booking system, keeping the hotel's codes there,
 // and taking in the bookings the booking system reports. Nothing here is
 // about one booking system: each one's details sit behind its Connector, in
-// src/lib/booking-systems/.
+// src/lib/booking-systems/. A hotel connects either on the booking system's
+// approval page or by pasting a key from it.
 
 // How long the hotel has to approve Creator Links on the booking system's page.
 const approvalTimeMs = 30 * 60 * 1000;
@@ -47,7 +52,7 @@ export async function listConnectedHotels(db: Db) {
 }
 
 // Connecting, step 1: where to send the hotel to approve Creator Links.
-export async function startConnecting(db: Db, connector: Connector, input: { hotelId: string; returnUrl: string }) {
+export async function startConnecting(db: Db, connector: ApprovalConnector, input: { hotelId: string; returnUrl: string }) {
   const state = randomBytes(24).toString("base64url");
   const { url, verifier } = connector.approvalUrl({ state, returnUrl: input.returnUrl });
   // Approvals nobody finished are dropped along the way.
@@ -66,14 +71,66 @@ export async function takeConnectRequest(db: Db, state: string): Promise<Connect
 export async function completeConnection(
   db: Db,
   system: BookingSystem,
-  connector: Connector,
+  connector: ApprovalConnector,
   input: { request: ConnectRequest; code: string; returnUrl: string },
 ) {
   const { hotelId, verifier } = input.request;
-  const [target] = await db.select({ bookingSystem: hotels.bookingSystem }).from(hotels).where(eq(hotels.id, hotelId));
-  if (target?.bookingSystem !== system) throw new InputError("This approval is for another booking system.");
+  if (!(await usesSystem(db, hotelId, system))) throw new InputError("This approval is for another booking system.");
 
-  const { hotel, credentials } = await connector.finishApproval({ code: input.code, verifier, returnUrl: input.returnUrl });
+  const connected = await connector.finishApproval({ code: input.code, verifier, returnUrl: input.returnUrl });
+  try {
+    await keepConnection(db, system, hotelId, connected);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    // The new credentials are dropped, not revoked: revoking would disconnect
+    // the Vayada hotel from the other hotel too.
+    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Creator Links.`);
+  }
+}
+
+// Connecting with a key the hotel pasted: the connector checks it, and has
+// the booking system send updates to `webhookUrl`, the hotel's own address.
+export async function connectWithKey(
+  db: Db,
+  system: BookingSystem,
+  connector: KeyConnector,
+  input: { hotelId: string; values: Record<string, string>; webhookUrl: string },
+) {
+  if (!(await usesSystem(db, input.hotelId, system))) throw new InputError("This hotel uses another booking system.");
+  const values: Record<string, string> = {};
+  for (const field of connector.key.fields) {
+    values[field.name] = input.values[field.name]?.trim() ?? "";
+    if (!values[field.name]) throw new InputError(`Paste the ${field.label}.`);
+  }
+
+  const connected = await connector.connectWithKey({ values, webhookUrl: input.webhookUrl });
+  try {
+    await keepConnection(db, system, input.hotelId, connected);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    // Undoes what connecting set up, such as the webhooks to this hotel's
+    // address. The key itself stays the other hotel's.
+    await connector
+      .disconnect({ credentials: connected.credentials, save: async () => {} })
+      .catch((problem: unknown) => {
+        if (!(problem instanceof BookingSystemError)) throw problem;
+      });
+    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Creator Links.`);
+  }
+}
+
+async function usesSystem(db: Db, hotelId: string, system: BookingSystem): Promise<boolean> {
+  const [hotel] = await db.select({ bookingSystem: hotels.bookingSystem }).from(hotels).where(eq(hotels.id, hotelId));
+  return hotel?.bookingSystem === system;
+}
+
+// Keeps a new connection's credentials, encrypted.
+async function keepConnection(
+  db: Db,
+  system: BookingSystem,
+  hotelId: string,
+  { hotel, credentials }: { hotel: ConnectedHotel; credentials: string },
+) {
   const now = new Date();
   const values = {
     bookingSystem: system,
@@ -83,33 +140,28 @@ export async function completeConnection(
     connectedAt: now,
     disconnectedAt: null,
   };
-  try {
-    await db.transaction(async (tx) => {
-      // Connecting again keeps caughtUpAt, so catching up also covers the time in between.
+  await db.transaction(async (tx) => {
+    // Connecting again keeps caughtUpAt, so catching up also covers the time in between.
+    await tx
+      .insert(connections)
+      .values({ hotelId, ...values, caughtUpAt: now })
+      .onConflictDoUpdate({ target: connections.hotelId, set: values });
+    // The booking system knows best where the hotel's booking page is.
+    if (hotel.bookingPageUrl && URL.canParse(hotel.bookingPageUrl)) {
       await tx
-        .insert(connections)
-        .values({ hotelId, ...values, caughtUpAt: now })
-        .onConflictDoUpdate({ target: connections.hotelId, set: values });
-      // The booking system knows best where the hotel's booking page is.
-      if (hotel.bookingPageUrl && URL.canParse(hotel.bookingPageUrl)) {
-        await tx
-          .update(hotels)
-          .set({ bookingPageUrl: new URL(hotel.bookingPageUrl).origin })
-          .where(eq(hotels.id, hotelId));
-      }
-    });
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    // The new credentials are dropped, not revoked: revoking would disconnect
-    // the Vayada hotel from the other hotel too.
-    throw new InputError(`${hotel.name} is already connected to another hotel in Creator Links.`);
-  }
+        .update(hotels)
+        .set({ bookingPageUrl: new URL(hotel.bookingPageUrl).origin })
+        .where(eq(hotels.id, hotelId));
+    }
+  });
 }
 
 // Makes the hotel's codes in its booking system, and retires there the ones
 // retired here. A code that fails is tried again next time; the answer lists
-// what went wrong.
+// what went wrong. Where the booking system can't make codes, the hotel
+// makes them there by hand, and this does nothing.
 export async function sendCodes(db: Db, connector: Connector, hotelId: string): Promise<string[]> {
+  if (!makesCodes(connector)) return [];
   const session = await storedSession(db, hotelId);
   if (!session) return [];
   const pending = await db
@@ -156,36 +208,58 @@ export async function sendCodes(db: Db, connector: Connector, hotelId: string): 
   return [...problems];
 }
 
-// Disconnects the hotel from Creator Links' side. Its codes stop working
-// first, so no guest gets a discount without a commission behind it.
+// Disconnects the hotel from Creator Links' side. The codes Creator Links
+// made stop working first, so no guest gets a discount without a commission
+// behind it. Codes the hotel made by hand, it retires there by hand.
 export async function disconnectHotel(db: Db, connector: Connector, hotelId: string) {
   const session = await storedSession(db, hotelId);
   if (!session) return;
-  const working = await db
-    .select({ id: codes.id, externalId: codes.externalId })
-    .from(codes)
-    .where(and(eq(codes.hotelId, hotelId), isNotNull(codes.externalId), isNull(codes.externalRetiredAt)));
-  for (const code of working) {
-    if (code.externalId) await connector.retireCode(session, code.externalId);
-    await db.update(codes).set({ externalRetiredAt: new Date() }).where(eq(codes.id, code.id));
+  if (makesCodes(connector)) {
+    const working = await db
+      .select({ id: codes.id, externalId: codes.externalId })
+      .from(codes)
+      .where(and(eq(codes.hotelId, hotelId), isNotNull(codes.externalId), isNull(codes.externalRetiredAt)));
+    for (const code of working) {
+      if (code.externalId) await connector.retireCode(session, code.externalId);
+      await db.update(codes).set({ externalRetiredAt: new Date() }).where(eq(codes.id, code.id));
+    }
   }
   await connector.disconnect(session);
   await markDisconnected(db, hotelId);
 }
 
-// Takes in a message from a booking system. One that arrives twice counts once.
-export async function takeInEvent(db: Db, system: BookingSystem, event: BookingSystemEvent) {
+// Takes in a message sent to a hotel's own webhook address: the connector
+// checks it with that hotel's credentials, and may look the booking up.
+export async function takeInHotelMessage(
+  db: Db,
+  system: BookingSystem,
+  connector: Connector,
+  hotelId: string,
+  request: Request,
+): Promise<"taken" | "not connected" | "refused"> {
+  const session = isUuid(hotelId) ? await storedSession(db, hotelId, system) : null;
+  if (!session) return "not connected";
+  const event = await connector.readEvent(request, session);
+  if (!event) return "refused";
+  await takeInEvent(db, system, event, hotelId);
+  return "taken";
+}
+
+// Takes in a message from a booking system. One that arrives twice counts
+// once. A message to a hotel's own address is for that hotel; any other
+// message says which hotel it's about.
+export async function takeInEvent(db: Db, system: BookingSystem, event: BookingSystemEvent, hotelId?: string) {
   if (event.type === "other") return;
+  const hotel = hotelId
+    ? eq(connections.hotelId, hotelId)
+    : event.externalHotelId
+      ? eq(connections.externalHotelId, event.externalHotelId)
+      : null;
+  if (!hotel) return;
   const [connection] = await db
     .select({ hotelId: connections.hotelId })
     .from(connections)
-    .where(
-      and(
-        eq(connections.bookingSystem, system),
-        eq(connections.externalHotelId, event.externalHotelId),
-        isNull(connections.disconnectedAt),
-      ),
-    );
+    .where(and(eq(connections.bookingSystem, system), hotel, isNull(connections.disconnectedAt)));
   // A hotel that isn't connected (anymore) has nothing to update.
   if (!connection) return;
 
@@ -230,8 +304,10 @@ async function saveBooking(db: Db, hotelId: string, system: BookingSystem, updat
         .from(codes)
         .where(and(eq(codes.hotelId, hotelId), eq(codes.code, update.code.toUpperCase())))
     : [];
+  // When the update doesn't say which code, the booking keeps its code.
+  const codeId = update.code === undefined ? undefined : (code?.id ?? null);
   const values = {
-    codeId: code?.id ?? null,
+    codeId,
     reference: update.reference,
     externalId: update.bookingId,
     version: update.version,
@@ -264,8 +340,8 @@ async function saveBooking(db: Db, hotelId: string, system: BookingSystem, updat
       .update(bookings)
       .set({ ...values, updatedAt: new Date() })
       .where(and(eq(bookings.id, existing.id), or(isNull(bookings.version), sql`${bookings.version} < ${update.version}`)));
-  } else if (values.codeId) {
-    await db.insert(bookings).values({ hotelId, ...values });
+  } else if (codeId) {
+    await db.insert(bookings).values({ hotelId, ...values, codeId });
   }
 }
 
@@ -282,11 +358,17 @@ async function markDisconnected(db: Db, hotelId: string) {
 }
 
 // The hotel's stored credentials, stored again whenever the connector renews them.
-async function storedSession(db: Db, hotelId: string): Promise<Session | null> {
+async function storedSession(db: Db, hotelId: string, system?: BookingSystem): Promise<Session | null> {
   const [row] = await db
     .select({ credentials: connections.credentials })
     .from(connections)
-    .where(and(eq(connections.hotelId, hotelId), isNull(connections.disconnectedAt)));
+    .where(
+      and(
+        eq(connections.hotelId, hotelId),
+        isNull(connections.disconnectedAt),
+        system ? eq(connections.bookingSystem, system) : undefined,
+      ),
+    );
   if (!row?.credentials) return null;
   const session: Session = {
     credentials: decrypt(row.credentials),
