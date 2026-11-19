@@ -172,3 +172,14 @@ tfoot th {
     display: none;
   }
 }
+
+/* Long addresses wrap instead of widening the table. */
+.facts td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.facts ul {
+  margin: 0;
+  padding-left: 18px;
+}
