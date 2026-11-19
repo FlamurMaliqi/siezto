@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getDb } from "@/db";
-import { type BookingStatus, bookingStatuses } from "@/db/schema";
+import { type BookingStatus, bookingStatuses, type CheckMark } from "@/db/schema";
 import { bookingSystems, connectorFor, connects } from "@/lib/booking-systems";
 import { approvalDate, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { formatBps, formatCents } from "@/lib/money";
@@ -21,6 +21,7 @@ import {
   replaceCodeAction,
   sendCodesAction,
   setBookingStatusAction,
+  setCheckEmailAction,
 } from "../../actions";
 import { ErrorNote } from "../../error-note";
 
@@ -29,6 +30,11 @@ const statusLabels: Record<BookingStatus, string> = {
   cancelled: "Cancelled",
   no_show: "No-show",
   checked_out: "Checked out",
+};
+
+const hotelMarkLabels: Record<CheckMark, string> = {
+  cancelled: "the hotel marked it cancelled",
+  no_show: "the hotel marked it a no-show",
 };
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
@@ -46,7 +52,7 @@ function commissionNote(booking: BookingRow, rates: { commissionBps: number; cre
       </>
     );
   }
-  if (!earnsCommission({ status: booking.status, hasCode: booking.code !== null })) return "–";
+  if (booking.hotelMark || !earnsCommission({ status: booking.status, hasCode: booking.code !== null })) return "–";
   const { commissionCents: owed } = commissionCents(booking.amountCents - booking.extrasCents, rates);
   const approvedOn = approvalDate(booking.checkOut);
   return `${formatCents(owed, booking.currency)} · ${approvedOn <= onDay ? "approved" : `waiting until ${approvedOn}`}`;
@@ -231,6 +237,24 @@ export default async function HotelPage({
         </form>
       )}
 
+      <h2>Monthly check</h2>
+      <p className="note">
+        On the 1st of each month, this address gets a link to the hotel&apos;s creator bookings on the coming bill, to
+        mark any that were cancelled or where the guest didn&apos;t come. Without one, the hotel is billed without a
+        check.
+      </p>
+      <form action={setCheckEmailAction.bind(null, hotel.id)} className="inline">
+        <input
+          name="checkEmail"
+          type="email"
+          defaultValue={hotel.checkEmail ?? ""}
+          placeholder="reservations@hotel.com"
+          aria-label="Email for the monthly check"
+          size={32}
+        />
+        <button>Save</button>
+      </form>
+
       <h2>Bookings</h2>
       {bookings.length === 0 ? (
         <p>No bookings yet.</p>
@@ -273,6 +297,7 @@ export default async function HotelPage({
                     ) : (
                       statusLabels[booking.status]
                     )}
+                    {booking.hotelMark && <span className="note"> · {hotelMarkLabels[booking.hotelMark]}</span>}
                   </td>
                   <td>{commissionNote(booking, hotel, onDay)}</td>
                 </tr>

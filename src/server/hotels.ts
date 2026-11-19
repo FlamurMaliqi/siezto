@@ -2,7 +2,7 @@ import { asc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { hotels } from "@/db/schema";
 import type { BookingSystem } from "@/lib/booking-systems";
-import { isUuid } from "./errors";
+import { InputError, isUuid } from "./errors";
 
 export type Hotel = typeof hotels.$inferSelect;
 
@@ -28,6 +28,13 @@ export async function getHotel(db: Db, id: string): Promise<Hotel | null> {
   if (!isUuid(id)) return null;
   const [row] = await db.select().from(hotels).where(eq(hotels.id, id));
   return row ?? null;
+}
+
+// Where the hotel's monthly check goes. Null removes it, and then the hotel
+// is billed without a check.
+export async function setCheckEmail(db: Db, hotelId: string, email: string | null) {
+  if (!isUuid(hotelId)) throw new InputError("That hotel doesn't exist.");
+  await db.update(hotels).set({ checkEmail: email }).where(eq(hotels.id, hotelId));
 }
 
 // The counts name their tables in plain SQL: in a one-table query Drizzle

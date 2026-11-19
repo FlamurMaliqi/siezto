@@ -19,6 +19,9 @@ export const hotels = pgTable(
     // The creator's part of it, also of the room price. Creator Links keeps
     // the rest: 800 of a 1000 commission leaves 2% for Creator Links.
     creatorBps: integer("creator_bps").notNull(),
+    // Where the hotel's monthly check goes. Without it, the hotel is billed
+    // without a check.
+    checkEmail: text("check_email"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -186,6 +189,64 @@ export const billedMonths = pgTable("billed_months", {
   // Like "2026-10".
   month: text("month").primaryKey(),
   billedAt: timestamp("billed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The hotel's monthly check. On the 1st, a hotel with a check email gets a
+// link to its creator bookings on the bill for the month before. Until the
+// end of the 7th, it marks the ones that were cancelled or where the guest
+// didn't come, and the bill on the 8th leaves those out.
+export const monthlyChecks = pgTable(
+  "monthly_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hotelId: uuid("hotel_id")
+      .notNull()
+      .references(() => hotels.id),
+    // The month the bill is for, like "2026-11": its list goes out on 1 December.
+    month: text("month").notNull(),
+    // The secret in the hotel's link. It opens this list and no other.
+    token: text("token").notNull().unique(),
+    createdAt: createdAt(),
+    // When the email with the link went out, and where to. Empty when the
+    // list had nothing on it, or it wasn't sent yet.
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    sentTo: text("sent_to"),
+  },
+  (t) => [uniqueIndex("monthly_checks_hotel_month_unique").on(t.hotelId, t.month)],
+);
+
+export const checkMarks = ["cancelled", "no_show"] as const;
+export type CheckMark = (typeof checkMarks)[number];
+
+// The bookings on a hotel's list, and what the hotel marked. A booking
+// without a mark counts as a stay. The mark is kept apart from the booking's
+// status, which stays as the booking system reports it.
+export const monthlyCheckBookings = pgTable(
+  "monthly_check_bookings",
+  {
+    checkId: uuid("check_id")
+      .notNull()
+      .references(() => monthlyChecks.id),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id),
+    mark: text("mark").$type<CheckMark>(),
+    markedAt: timestamp("marked_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.checkId, t.bookingId] }),
+    check("monthly_check_bookings_mark_known", sql`${t.mark} in ('cancelled', 'no_show')`),
+  ],
+);
+
+// Emails Creator Links sent. For now nothing really goes out: they wait
+// here, and the admin's Outbox page shows them.
+export const outboxEmails = pgTable("outbox_emails", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  to: text("to_address").notNull(),
+  subject: text("subject").notNull(),
+  text: text("text").notNull(),
+  createdAt: createdAt(),
 });
 
 // What a hotel owes Creator Links for a month, per currency.

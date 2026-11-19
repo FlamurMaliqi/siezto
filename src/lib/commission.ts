@@ -29,6 +29,19 @@ export function commissionCents(roomCents: number, rates: { commissionBps: numbe
   };
 }
 
+// The hotel's monthly check: the list for a month's bill goes out on the 1st
+// of the next month, the hotel can mark bookings until the end of the 7th,
+// and the bill goes out on the 8th.
+export const lastMarkingDay = 7;
+
+export function markingDeadline(month: string): string {
+  return addDays(lastDayOfMonth(month), lastMarkingDay);
+}
+
+export function billingDay(month: string): string {
+  return addDays(markingDeadline(month), 1);
+}
+
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -51,4 +64,9 @@ export function formatMonth(month: string): string {
   return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${month}-01T00:00:00Z`),
   );
+}
+
+// "2026-12-07" → "7 December 2026".
+export function formatDay(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 }

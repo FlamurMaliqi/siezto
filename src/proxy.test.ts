@@ -19,6 +19,19 @@ it("lets anyone follow a link, and booking systems post updates", () => {
   expect(passes(visit("POST", "/webhooks/vayada"))).toBe(true);
 });
 
+it("lets a hotel open its monthly check and mark bookings, but not call admin actions there", () => {
+  expect(passes(visit("GET", "/check/abc_DEF-123"))).toBe(true);
+  expect(passes(visit("POST", "/check/abc_DEF-123/mark"))).toBe(true);
+  // Server actions post to the page they're on, so the page itself takes no posts.
+  expect(visit("POST", "/check/abc_DEF-123").status).toBe(401);
+  expect(
+    proxy(
+      new NextRequest("http://localhost/check/abc_DEF-123/mark", { method: "POST", headers: { "next-action": "x" } }),
+    ).status,
+  ).toBe(401);
+  expect(visit("GET", "/check/abc/def").status).toBe(401);
+});
+
 it("asks for the password everywhere else", () => {
   expect(visit("GET", "/admin/hotels").status).toBe(401);
   expect(visit("GET", "/admin/connect/vayada").status).toBe(401);
