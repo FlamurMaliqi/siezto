@@ -16,6 +16,8 @@ Step 2, Creator Links' side (CRE-19): a hotel connects its booking system once, 
 
 Step 3 (CRE-20): a booking's commission is approved 14 days after its check-out, unless it was cancelled or a no-show. Once a month is over, the admin's Billing page bills it: one invoice per hotel and one payout per creator, each a page to print or send. The money still moves by hand, so each one is marked paid by hand. The hotel pays its commission on the room price only, and the creator's share of it is set per hotel.
 
+Copied booking emails (CRE-10): a hotel on another booking system, like SiteMinder or Cloudbeds, gets its own address and adds it to its booking emails. Creator Links reads each copied email with AI and records the bookings that used a creator's code; anything unclear goes to a "Check by hand" list on the hotel's page. It runs against a pretend Postmark until there's an account. Details: [docs/booking-email-copies.md](docs/booking-email-copies.md).
+
 ## Run it on a laptop
 
 ```sh

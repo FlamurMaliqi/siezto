@@ -1,6 +1,19 @@
 import { sql } from "drizzle-orm";
-import { check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import type { BookingSystem } from "@/lib/booking-systems";
+import type { EmailReading } from "@/lib/email-copies/reader";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -247,4 +260,76 @@ export const commissions = pgTable("commissions", {
   creatorBps: integer("creator_bps").notNull(),
   commissionCents: integer("commission_cents").notNull(),
   creatorCents: integer("creator_cents").notNull(),
+});
+
+// Hotels that copy their booking emails to Creator Links, from booking
+// systems Creator Links can't connect to. Each hotel has its own address:
+// the mailbox's address with the hotel's token after a +.
+export const emailCopies = pgTable("email_copies", {
+  hotelId: uuid("hotel_id")
+    .primaryKey()
+    .references(() => hotels.id),
+  // Random, so nobody can guess a hotel's address. It stays when copies are
+  // turned off, so turning them on again keeps the address.
+  token: text("token").notNull().unique(),
+  turnedOnAt: timestamp("turned_on_at", { withTimezone: true }).notNull().defaultNow(),
+  // Emails that arrive while copies are off are dropped.
+  turnedOffAt: timestamp("turned_off_at", { withTimezone: true }),
+});
+
+// What came of a copied email:
+// - unread: not read yet, or reading failed and is tried again;
+// - booked: it recorded a new booking;
+// - updated: it changed or cancelled a booking;
+// - not_ours: a booking without a creator's code, so it's ignored;
+// - not_a_booking: not about a booking at all;
+// - check: the AI wasn't sure, so someone checks it by hand.
+export const emailOutcomes = ["unread", "booked", "updated", "not_ours", "not_a_booking", "check"] as const;
+export type EmailOutcome = (typeof emailOutcomes)[number];
+
+// Each booking email a hotel copied to Creator Links, kept as received so
+// the admin can check it. It holds the guest's details, so how long to keep
+// it is still to be decided.
+export const bookingEmails = pgTable(
+  "booking_emails",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hotelId: uuid("hotel_id")
+      .notNull()
+      .references(() => hotels.id),
+    // The email service's id for it, so an email that arrives twice counts once.
+    messageId: text("message_id").notNull().unique(),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    // As received. sentAt is the email's own Date line.
+    fromAddress: text("from_address").notNull(),
+    toAddress: text("to_address").notNull(),
+    subject: text("subject").notNull(),
+    sentAt: text("sent_at").notNull(),
+    textBody: text("text_body").notNull(),
+    htmlBody: text("html_body").notNull(),
+    // What the AI read, as it answered.
+    reading: jsonb("reading").$type<EmailReading>(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    outcome: text("outcome").$type<EmailOutcome>().notNull().default("unread"),
+    // The outcome in a few words, for the admin.
+    note: text("note"),
+    // The booking it recorded or changed.
+    bookingId: uuid("booking_id").references(() => bookings.id),
+    // When someone checked it by hand, which takes it off the hotel's list.
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("booking_emails_hotel_received").on(t.hotelId, t.receivedAt),
+    check(
+      "booking_emails_outcome_known",
+      sql`${t.outcome} in ('unread', 'booked', 'updated', 'not_ours', 'not_a_booking', 'check')`,
+    ),
+  ],
+);
+
+// How far each mailbox's emails have been fetched. The next fetch starts
+// there, in case the webhook missed some.
+export const emailFetches = pgTable("email_fetches", {
+  mailbox: text("mailbox").primaryKey(),
+  fetchedUpTo: timestamp("fetched_up_to", { withTimezone: true }).notNull(),
 });

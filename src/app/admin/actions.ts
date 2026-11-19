@@ -5,12 +5,14 @@ import { z } from "zod";
 import { type Db, getDb } from "@/db";
 import { bookingStatuses } from "@/db/schema";
 import { BookingSystemError, bookingSystemNames, type Connector, connectorFor } from "@/lib/booking-systems";
+import { MailboxError, mailboxFromEnv, readerFromEnv } from "@/lib/email-copies";
 import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
 import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
 import { billMonth, markInvoicePaid, markPayoutPaid } from "@/server/billing";
 import { addBooking, setBookingStatus } from "@/server/bookings";
 import { catchUp, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
 import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
+import { fetchEmails, markEmailChecked, turnOffEmailCopies, turnOnEmailCopies } from "@/server/email-copies";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { createHotel, getHotel } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
@@ -214,6 +216,37 @@ export async function sendCodesAction(hotelId: string) {
   redirect(back);
 }
 
+export async function turnOnEmailCopiesAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => turnOnEmailCopies(db, hotelId));
+  redirect(back);
+}
+
+export async function turnOffEmailCopiesAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => turnOffEmailCopies(db, hotelId));
+  redirect(back);
+}
+
+// Fetches every hotel's new emails and reads them, like `npm run fetch-emails`.
+export async function fetchEmailsAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const mailbox = mailboxFromEnv();
+  if (!mailbox) fail(back, "Email copies aren't set up on this server. Their settings are in .env.example.");
+  const db = await getDb();
+  await attempt(back, () => fetchEmails(db, mailbox, readerFromEnv()));
+  redirect(back);
+}
+
+export async function markEmailCheckedAction(hotelId: string, emailId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => markEmailChecked(db, hotelId, emailId));
+  redirect(back);
+}
+
 // The hotel, and the connector for its booking system.
 async function hotelConnector(hotelId: string) {
   const db = await getDb();
@@ -266,7 +299,9 @@ async function attempt<T>(back: string, run: () => Promise<T>, duplicateMessage?
   try {
     return await run();
   } catch (error) {
-    if (error instanceof InputError || error instanceof BookingSystemError) fail(back, error.message);
+    if (error instanceof InputError || error instanceof BookingSystemError || error instanceof MailboxError) {
+      fail(back, error.message);
+    }
     if (duplicateMessage && isUniqueViolation(error)) fail(back, duplicateMessage);
     throw error;
   }
