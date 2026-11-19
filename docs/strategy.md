@@ -4,7 +4,7 @@ Settled with Flamur on 2026-10-29. When a decision changes, update this file and
 
 ## Changes since 2026-10-29
 
-From the planning chats on 2026-10-30 and 31. Decided: the Vayada point, the go for steps 1, 3 and Creator Links' side of step 2, what the commission is on, and the cookie as a later extra. The rest is direction or advice. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
+From the planning chats on 2026-10-30, 31, 2026-11-15 and 19. Decided: the Vayada point, the go for steps 1, 3 and Creator Links' side of step 2, what the commission is on, the cookie as a later extra, hotels outside Vayada in the first test, small wins first, dropping guest forwarding, and the hotel's monthly check. The rest is direction or advice. Full notes: [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), also a document in the Linear project.
 
 - **Start small.** Flamur doesn't want to cover 100% of hotels at first. Start with the easiest way to hear about bookings and grow from there.
 - **Vayada (decided 2026-10-30).** Creator Links is a standalone tool and does all of the work: creators, links, codes, which creator sent the guest, commissions and payouts. Vayada is just its first connection partner, like Mews and the others later. How that connection works isn't decided yet. Vayada's marketplace is completely removed, so Vayada has no creators. Some hotels use Vayada's booking page today.
@@ -12,6 +12,10 @@ From the planning chats on 2026-10-30 and 31. Decided: the Vayada point, the go 
 - **Step 1 built (decided 2026-10-31).** Flamur gave the go to build Creator Links itself, step 1 of the build plan. It's in this repo (CRE-18) and runs on a laptop. The test with a real Vayada hotel is still to do.
 - **Step 2, Creator Links' side, built (decided 2026-10-31).** Flamur gave the go on one condition: don't build it too specific to one booking system. The general part works the same for every booking system, and only one file is about Vayada, so Mews and the others plug in the same way. It's tested against a pretend Vayada (CRE-19). Vayada's side is a small project in Vayada's Linear and waits for a go.
 - **Step 3, billing by hand, built (decided 2026-10-31).** Commissions are approved 14 days after check-out. Each month, Creator Links makes one invoice per hotel and one payout per creator, and the money moves by hand for now (CRE-20). How much of the commission the creator gets is a setting per hotel, the creator's share, until Flamur decides the split (CRE-8).
+- **Hotels outside Vayada in the first test (decided 2026-11-15).** Flamur wants to add hotels that don't use Vayada too. The admin has an "Other booking system" choice for them. Creator Links doesn't connect to these systems, so the code is made there by hand and the bookings are typed in. The creator's link fills in the code if the booking page's address has a place for it ({code}); otherwise the guest types it in.
+- **Small wins first (decided 2026-11-19).** Start with the ways that need nobody's approval: copied booking emails (SiteMinder, Little Hotelier, Guestline, STAAH, RMS, HotelRunner, and Cloudbeds and Beds24 until their apps are approved) and pasted keys (Lodgify, Guesty, Hostaway). Outreach goes to hotels on those systems, using the page "Selling by booking system". Claude suggested applying to Mews and Cloudbeds on the side, since their approval takes weeks.
+- **Guest forwarding dropped (decided 2026-11-19).** The guest forwarding their booking confirmation, with a QR scan at check-in, is off the plan (CRE-11 canceled). Hotels on systems with no other way send us their creator bookings by hand until an email copy or an app works.
+- **The hotel's monthly check (decided 2026-11-19).** Email copies don't always report cancellations. Before each monthly bill, the hotel gets a list of its creator bookings and marks any that were cancelled or didn't show up; anything not marked counts as a stay. If everything is right, the hotel does nothing. The list comes on the 1st, the hotel can mark bookings until the 7th, and the bill goes out on the 8th (CRE-23).
 - **What the commission is on (decided 2026-10-31).** Creators earn a percentage of the room price only, never of extras such as breakfast. How much is still open (CRE-8).
 - **A cookie on Vayada, as an extra for later (decided 2026-10-31).** On Vayada's booking page, a cookie may remember a creator's click, but only after the guest agrees to cookies. Then a guest who comes back later without the code still counts. The code stays the main way. Details are in the build plan; a lawyer checks it first (CRE-17).
 - **Vayada connection (recommended, not approved).** Creator Links makes a discount code for each creator in Vayada, and the creator's link fills it in on Vayada's booking page, so the guest types nothing and gives no email. Vayada tells Creator Links about each booking that used one of these codes, and later whether it was cancelled, a no-show or checked out. For that, Vayada adds a small partner connection, like the ones Mews and Cloudbeds offer: a hotel connects Creator Links once, Creator Links can make codes, and Vayada sends booking updates. Nothing about creators goes into Vayada. Vayada already has the codes, links that fill them in and booking statuses; the partner connection and the updates are new (checked on 2026-10-30, details in the planning notes). Build plan: [vayada-connection-plan.md](vayada-connection-plan.md).
@@ -63,7 +67,7 @@ How we hear about bookings, per system:
 - **Guestline, STAAH, RMS, HotelRunner:** our address on booking notifications. Assumed unless flagged.
 - **SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity:** a tag installed through "Sign in with Google", if the engine reports bookings to Google Analytics. Assumed unless flagged.
 - **Lodgify, Guesty, Hostaway:** the hotel pastes an API key, and webhooks tell us the rest.
-- **Anything else:** the guest forwards their confirmation to get the perk, and the desk scans a QR code at check-in.
+- **Anything else:** ask whether the system can send booking email copies; otherwise the hotel sends us its creator bookings by hand. (Guest forwarding was dropped on 2026-11-19.)
 
 Every big player assumes the stay happened unless the hotel objects: Google gave hotels 45 days, Sojern closes each month on the 8th, Awin approves automatically.
 
@@ -85,8 +89,8 @@ One exception is planned for later: on Vayada's booking page, a cookie may remem
 
 ## Build order (proposed, not approved)
 
-1. What works without anyone's approval: the perk page with the email step, links that fill in the code, the setup wizard, reading copied booking emails with AI, guest forwarding, approval 14 days after checkout, hotel billing and creator payouts.
-2. Apply early, because approvals take weeks: Mews, Cloudbeds, Apaleo, and SiteMinder Exchange (about 60 days, then 33 hotel systems).
+1. What works without anyone's approval: the perk page with the email step, links that fill in the code, the setup wizard, reading copied booking emails with AI, approval 14 days after checkout, hotel billing and creator payouts.
+2. Apply early, because approvals take weeks: Mews, Cloudbeds (CRE-14), Apaleo, and SiteMinder Exchange (about 60 days, then 33 hotel systems; CRE-15). Added on 2026-11-19: Beds24, RMS, HotelRunner, STAAH and Guestline (CRE-21). Their hotels start with booking email copies and switch to the app once approved.
 3. Google's app review for the "Sign in with Google" tag install, about 2–3 weeks.
 
 ### What Mews and Cloudbeds need from us
@@ -133,4 +137,5 @@ Both pages were written on 2026-10-29. Where they differ, the tracking page is n
 
 - Market research: https://app.superset.sh/page/creator-links-for-hotels-ea1ksp (page id `2f3d7cbf-d7bc-47ba-b528-fdfbb1a98f6b`, source [research/creator-links-for-hotels.html](research/creator-links-for-hotels.html))
 - Tracking deep dive: https://app.superset.sh/page/tracking-creator-bookings-g62lgq (page id `874b0418-8c40-4de6-9d6d-b27bca301afd`, source [research/tracking-creator-bookings.html](research/tracking-creator-bookings.html))
+- Selling by booking system, for hotel outreach: https://app.superset.sh/page/booking-systems-to-contact-l3w8wz (page id `374b172c-276b-4a7b-a5ba-12006de55687`, source [research/booking-system-outreach.html](research/booking-system-outreach.html))
 - App store scan, 2026-10-30: every app in the Mews and Cloudbeds stores, in [research/mews-cloudbeds-app-store-scan-2026-10-30.csv](research/mews-cloudbeds-app-store-scan-2026-10-30.csv). Findings are in the planning notes.

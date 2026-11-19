@@ -30,7 +30,7 @@ Step 1 can be built without these. The first test with a real hotel needs them.
 3. The discount: Vayada's codes give a percentage or a fixed amount off. A free extra like breakfast would need more work in Vayada. Suggestion: a percentage.
 4. The commission: how much (CRE-8). It's a percentage of the room price only, never of extras (decided on 2026-10-31).
 5. The name and web address for the links (CRE-6). A temporary address works for testing.
-6. Where Creator Links runs, and with which accounts.
+6. Where Creator Links runs, and with which accounts. Suggested on 1 November: Render in Frankfurt, about $15 a month (planning notes, step 43). Flamur said it doesn't need to be online yet.
 7. ~~Where the Vayada tasks for step 2 go.~~ A small project in Vayada's Linear, decided on 2026-10-31. See "Vayada's small project" below.
 
 ## Step 1: Creator Links basics
@@ -103,7 +103,7 @@ Creator Links (CRE-12, CRE-13):
 
 ## Step 4: more connections
 
-Mews comes next: its marketplace app lets us make codes after the hotel connects, and reports bookings and stays. Then the others in [strategy.md](strategy.md). Each connection does the same jobs: make codes, report bookings. Where a system can't, the fallbacks in strategy.md apply, such as copied booking emails or the guest forwarding their confirmation.
+Mews comes next: its marketplace app lets us make codes after the hotel connects, and reports bookings and stays. Then the others in [strategy.md](strategy.md). Each connection does the same jobs: make codes, report bookings. Where a system can't, the fallbacks in strategy.md apply, such as copied booking emails.
 
 ## Later: a cookie on Vayada, as an extra
 

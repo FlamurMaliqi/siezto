@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Selling by booking system</title>
+    <style>
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 2.5rem 1rem 4rem;
+      }
+      p,
+      ol {
+        max-width: var(--sp-measure);
+      }
+      h1 {
+        margin-top: 0;
+      }
+      h2 {
+        margin-top: 2.5rem;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        min-width: 34rem;
+      }
+      th {
+        text-align: left;
+      }
+      td {
+        vertical-align: top;
+      }
+      td:first-child {
+        font-weight: 600;
+        width: 45%;
+      }
+      code {
+        white-space: nowrap;
+      }
+      table.plan {
+        min-width: 56rem;
+      }
+      table.plan td:first-child {
+        width: 14%;
+      }
+      .level {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.1rem 0.45rem;
+        border-radius: var(--sp-radius);
+        border: 1px solid currentColor;
+        white-space: nowrap;
+        vertical-align: middle;
+      }
+      .level.easy {
+        color: var(--sp-chart-2);
+      }
+      .level.medium {
+        color: var(--sp-chart-3);
+      }
+      .level.hard {
+        color: var(--sp-chart-1);
+      }
+      h3 {
+        margin-top: 2rem;
+      }
+      tr.group td {
+        padding-top: 1.5rem;
+      }
+      .muted {
+        color: var(--sp-muted);
+      }
+    </style>
+  </head>
+  <body class="auto">
+    <main>
+      <h1>Selling by booking system</h1>
+      <p>Every hotel can start today. The hotel's booking system decides how much runs by itself.</p>
+
+      <h2>1. Find the hotel's booking system</h2>
+      <p>
+        Click Book on the hotel's website and look at the web address. For example, <code>direct-book.com</code> is
+        SiteMinder, <code>hotels.cloudbeds.com</code> is Cloudbeds and <code>app.mews.com</code> is Mews. If it's not
+        clear, ask the hotel.
+      </p>
+
+      <h2>2. Look it up</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking system</th>
+              <th>What the hotel does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="2"><strong>Best: becomes automatic soon</strong></td>
+            </tr>
+            <tr>
+              <td>SiteMinder, Little Hotelier, Guestline, STAAH, RMS, HotelRunner, Cloudbeds, Beds24</td>
+              <td>Adds our email address once. Then the bookings come to us by themselves.</td>
+            </tr>
+            <tr>
+              <td>Vayada</td>
+              <td>Clicks Connect once.</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>Not sure: ask the hotel</strong></td>
+            </tr>
+            <tr>
+              <td>Apaleo, WebHotelier, SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity, and any other</td>
+              <td>
+                Ask: "Can your system send a copy of every booking email to another address?" If yes, it works like the
+                best group. If not, the hotel sends us its creator bookings once a month.
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>Needs our app: by hand until then</strong></td>
+            </tr>
+            <tr>
+              <td>Mews, OPERA Cloud</td>
+              <td>Sends us its creator bookings once a month, until their app store approves our app.</td>
+            </tr>
+            <tr>
+              <td colspan="2"><strong>Holiday rentals</strong></td>
+            </tr>
+            <tr>
+              <td>Lodgify, Guesty, Hostaway</td>
+              <td>Copies a key from its account once. Then the bookings come to us by themselves.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Also wanted</h2>
+      <p>1 Mews hotel and 5 Cloudbeds hotels to test with us. Without them, Mews and Cloudbeds won't list our app.</p>
+
+      <p class="muted">
+        Today every hotel still runs by hand. The automatic ways still have to be built. Every hotel also makes a discount code
+        for each creator.
+      </p>
+
+      <h2>What every hotel gets</h2>
+      <ul>
+        <li>Each creator gets a link and a discount code for the hotel.</li>
+        <li>The guest books on the hotel's own website, never on ours.</li>
+        <li>Setup takes about 10 minutes, once. The hotel keeps its booking system.</li>
+        <li>The hotel pays a commission on the room price only after the guest has stayed, billed once a month. The rate isn't decided yet.</li>
+      </ul>
+
+      <h2>Every way to hear about bookings, easiest first</h2>
+      <p>
+        Each way tells us about a booking that used a creator's code. They differ in how hard they are for us to get
+        working, and in how much they catch. Nothing has started yet, so the times count from when we start.
+      </p>
+      <div class="table-wrap">
+        <table class="plan">
+          <thead>
+            <tr>
+              <th>Way</th>
+              <th>Difficulty</th>
+              <th>How long</th>
+              <th>What it catches</th>
+              <th>Booking systems</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Email copies</td>
+              <td><span class="level easy">Easy</span></td>
+              <td>About 2 weeks.</td>
+              <td>New bookings. Some cancellations aren't emailed.</td>
+              <td>SiteMinder, Little Hotelier, Guestline, STAAH, RMS, HotelRunner, Cloudbeds, Beds24. Maybe 7 more.</td>
+            </tr>
+            <tr>
+              <td>2. The hotel pastes a key</td>
+              <td><span class="level easy">Easy</span></td>
+              <td>About 1 week each.</td>
+              <td>Everything.</td>
+              <td>Lodgify, Guesty, Hostaway</td>
+            </tr>
+            <tr>
+              <td>3. Our own connection</td>
+              <td><span class="level medium">Medium</span></td>
+              <td>When Vayada builds its half. Our side is built.</td>
+              <td>Everything.</td>
+              <td>Vayada</td>
+            </tr>
+            <tr>
+              <td>4. Google tag</td>
+              <td><span class="level medium">Medium</span></td>
+              <td>2–3 weeks of Google's review, plus our build.</td>
+              <td>New bookings, but not from guests who refuse cookies. No cancellations.</td>
+              <td>SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity</td>
+            </tr>
+            <tr>
+              <td>5. App connection</td>
+              <td><span class="level hard">Hard</span></td>
+              <td>1 to 3 months per company, some with test hotels.</td>
+              <td>Everything, including cancellations and stays.</td>
+              <td>Mews, Cloudbeds, SiteMinder, Apaleo, OPERA Cloud, Beds24, RMS, HotelRunner, WebHotelier</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>1. Email copies <span class="level easy">Easy</span></h3>
+      <p>
+        The hotel adds our email address in its booking system once, which takes about 2 minutes. We read each booking
+        email that comes in. No company has to approve us. We need our website name and a first sample booking email,
+        then about 2 weeks to build. Each further system takes a few days, once a hotel on it makes a test booking.
+      </p>
+      <div class="table-wrap">
+        <table class="plan">
+          <thead>
+            <tr>
+              <th>Booking system</th>
+              <th>Where the hotel adds our address</th>
+              <th>Waiting on</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>SiteMinder</td><td>"Reservation confirmation CC e-mail"</td><td>Our name and website (CRE-6)</td></tr>
+            <tr><td>Little Hotelier</td><td>Its property details</td><td>CRE-6</td></tr>
+            <tr><td>Guestline</td><td>Its booking notifications</td><td>CRE-6</td></tr>
+            <tr><td>STAAH</td><td>Its reservation emails</td><td>CRE-6</td></tr>
+            <tr><td>RMS</td><td>Its booking notifications</td><td>CRE-6</td></tr>
+            <tr><td>HotelRunner</td><td>Its contact emails</td><td>CRE-6</td></tr>
+            <tr><td>Cloudbeds</td><td>Its notification recipients</td><td>CRE-6</td></tr>
+            <tr><td>Beds24</td><td>Its notifications</td><td>CRE-6</td></tr>
+            <tr>
+              <td>Maybe: Apaleo, WebHotelier, SynXis, D-EDGE, Profitroom, RoomRaccoon, Net Affinity</td>
+              <td>Not clear. Ask the hotel. Profitroom and RoomRaccoon email the hotel about each booking, so the hotel can forward those.</td>
+              <td>The hotel's answer</td>
+            </tr>
+            <tr><td>Doesn't work: Mews, OPERA Cloud</td><td>They don't send these copies.</td><td>Use way 5.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2. The hotel pastes a key <span class="level easy">Easy</span></h3>
+      <p>
+        The hotel copies a key from its account into Creator Links. After that, bookings come in by themselves. No
+        approval needed. About 1 week to build per system. These are mostly holiday rentals: Lodgify, Guesty and
+        Hostaway. Waiting only on our go to build it.
+      </p>
+
+      <h3>3. Our own connection <span class="level medium">Medium</span></h3>
+      <p>
+        Vayada only. The hotel clicks Connect once, Creator Links makes the codes, and Vayada reports every booking. Our
+        side is built and tested. It's medium because Vayada still has to build its half: 6 tasks in Vayada's Linear.
+      </p>
+
+      <h3>4. Google tag <span class="level medium">Medium</span></h3>
+      <p>
+        The hotel signs in with Google, about 5 clicks, and we add a tag to its booking page. Google reviews our app
+        first, in about 2–3 weeks (CRE-16). It only works if the booking page reports bookings to Google, so check each
+        system. In Europe, guests who refuse cookies are missed. For SynXis, D-EDGE, Profitroom, RoomRaccoon and Net
+        Affinity, ask about email copies first.
+      </p>
+
+      <h3>5. App connection <span class="level hard">Hard</span></h3>
+      <p>
+        The hotel clicks Connect once, and everything comes in by itself, including cancellations. Each company has to
+        approve us first, and some want real hotels to test with us. We apply on the side while hotels use ways 1 and 2.
+        Every application needs our name and website (CRE-6).
+      </p>
+      <div class="table-wrap">
+        <table class="plan">
+          <thead>
+            <tr>
+              <th>Booking system</th>
+              <th>How long</th>
+              <th>Waiting on</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Mews</td><td>About 1–2 months: build on Mews' test system, their checks, then 1 test hotel for 2 weeks. We'd make the codes too.</td><td>CRE-14, 1 test hotel</td></tr>
+            <tr><td>Cloudbeds</td><td>About 2–3 months, then 5 test hotels for 2–4 weeks.</td><td>CRE-14, 5 test hotels</td></tr>
+            <tr><td>SiteMinder Exchange</td><td>About 2 months. It also covers 33 other hotel systems. Maybe Little Hotelier too.</td><td>CRE-15</td></tr>
+            <tr><td>Apaleo</td><td>Not known yet.</td><td>CRE-15</td></tr>
+            <tr><td>Beds24, RMS, HotelRunner</td><td>Not known yet.</td><td>CRE-21</td></tr>
+            <tr><td>Guestline, STAAH</td><td>Not known yet. No clear way to apply, so ask them.</td><td>CRE-21</td></tr>
+            <tr><td>OPERA Cloud</td><td>Not known yet. Through Oracle's partner program (OHIP).</td><td>No task yet</td></tr>
+            <tr><td>WebHotelier</td><td>Not known yet. An account for its API. We'd make the codes too.</td><td>No task yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="muted">
+        The times are our estimates. Approval times come from each company's own pages and can change. Links for applying
+        are in the Linear tasks.
+      </p>
+    </main>
+  </body>
+</html>
