@@ -22,7 +22,8 @@ export type VayadaSettings = {
 export const vayada = {
   label: "Vayada",
   // Vayada's booking page reads promoCode from the link and applies it.
-  bookingLink(bookingPageUrl: string, code: string): string {
+  bookingLink(bookingPageUrl: string, code: string | null): string {
+    if (!code) return new URL(bookingPageUrl).origin;
     const url = new URL("/book", bookingPageUrl);
     url.searchParams.set("promoCode", code);
     return url.toString();

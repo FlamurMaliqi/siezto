@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses } from "@/db/schema";
-import { bookingSystems, connectorFor } from "@/lib/booking-systems";
+import { bookingSystems, connectorFor, connects } from "@/lib/booking-systems";
 import { approvalDate, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
@@ -80,7 +80,10 @@ export default async function HotelPage({
     getConnection(db, hotel.id),
   ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
-  const systemLabel = bookingSystems[hotel.bookingSystem]?.label ?? hotel.bookingSystem;
+  const system = bookingSystems[hotel.bookingSystem];
+  const systemLabel = system?.label ?? hotel.bookingSystem;
+  const bookingPage = system?.bookingLink(hotel.bookingPageUrl, null) ?? hotel.bookingPageUrl;
+  const canEverConnect = connects(hotel.bookingSystem);
   const canConnect = connectorFor(hotel.bookingSystem) !== null;
   const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
   const codesToSend = connected && links.some((link) => link.code && !link.codeSent);
@@ -93,14 +96,14 @@ export default async function HotelPage({
       </p>
       <h1>{hotel.name}</h1>
       <p className="note">
-        {systemLabel} · <a href={hotel.bookingPageUrl}>{hotel.bookingPageUrl}</a> · guests get{" "}
+        {systemLabel} · <a href={bookingPage}>{hotel.bookingPageUrl}</a> · guests get{" "}
         {hotel.discountPercent}% off · commission {formatBps(hotel.commissionBps)}, of which the creator gets{" "}
         {formatBps(hotel.creatorBps)}
       </p>
       <ErrorNote message={error} />
 
-      <h2>{systemLabel} connection</h2>
-      {connected ? (
+      {canEverConnect && <h2>{systemLabel} connection</h2>}
+      {!canEverConnect ? null : connected ? (
         <>
           <p>
             Connected to {hotelConnection.externalHotelName} since {formatTime(hotelConnection.connectedAt)}. Creator
@@ -135,8 +138,9 @@ export default async function HotelPage({
       <h2>Creators</h2>
       {!connected && (
         <p className="note">
-          Until the hotel is connected, also make each code on the hotel&apos;s Promos page in {systemLabel}, with{" "}
-          {hotel.discountPercent}% off.
+          {canEverConnect
+            ? `Until the hotel is connected, also make each code on the hotel's Promos page in ${systemLabel}, with ${hotel.discountPercent}% off.`
+            : `Also make each code in the hotel's booking system, with ${hotel.discountPercent}% off. Creator Links can't connect to it, so it doesn't make them there.`}
         </p>
       )}
       {codesToSend && (
@@ -282,8 +286,9 @@ export default async function HotelPage({
         <>
           <h3>Add a booking</h3>
           <p className="note">
-            Copy bookings that used a creator&apos;s code from {systemLabel}, until the hotel is connected and{" "}
-            {systemLabel} reports them by itself.
+            {canEverConnect
+              ? `Copy bookings that used a creator's code from ${systemLabel}, until the hotel is connected and ${systemLabel} reports them by itself.`
+              : "Copy bookings that used a creator's code from the hotel's booking system."}
           </p>
           <form action={addBookingAction.bind(null, hotel.id)} className="form">
             <label>

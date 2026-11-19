@@ -1,5 +1,5 @@
 import { getDb } from "@/db";
-import { bookingSystems, isBookingSystem } from "@/lib/booking-systems";
+import { connectorFor, isBookingSystem } from "@/lib/booking-systems";
 import { takeInEvent } from "@/server/connections";
 
 // Where booking systems send booking updates. It's public: each message is
@@ -8,7 +8,7 @@ import { takeInEvent } from "@/server/connections";
 export async function POST(request: Request, { params }: { params: Promise<{ system: string }> }) {
   const { system } = await params;
   if (!isBookingSystem(system)) return text("Unknown booking system.", 404);
-  const connector = bookingSystems[system].connector();
+  const connector = connectorFor(system);
   if (!connector) return text("This booking system isn't set up here.", 404);
 
   const event = await connector.readEvent(request);

@@ -35,6 +35,19 @@ it("sends the guest to the booking page with the creator's code and counts the c
   expect(await listCreators(db)).toMatchObject([{ hotelCount: 1 }]);
 });
 
+it("fills in the code on another booking system's page", async () => {
+  const other = await createHotel(db, {
+    name: "Hotel Seeblick",
+    bookingSystem: "other",
+    bookingPageUrl: "https://hotel-seeblick.ch/book?promo={code}",
+    discountPercent: 10,
+    commissionBps: 1000,
+  });
+  await addCreatorToHotel(db, { hotelId: other.id, creatorId, slug: "mia-seeblick", code: "MIA10" });
+
+  expect(await followLink(db, "mia-seeblick")).toBe("https://hotel-seeblick.ch/book?promo=MIA10");
+});
+
 it("doesn't know links nobody made", async () => {
   expect(await followLink(db, "nobody")).toBeNull();
 });

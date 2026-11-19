@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { BookingSystemError, bookingSystems, isBookingSystem } from "@/lib/booking-systems";
+import { BookingSystemError, bookingSystems, connectorFor, isBookingSystem } from "@/lib/booking-systems";
 import { completeConnection, sendCodes, takeConnectRequest } from "@/server/connections";
 import { InputError } from "@/server/errors";
 import { connectReturnUrl } from "@/server/public-url";
@@ -10,7 +10,7 @@ import { connectReturnUrl } from "@/server/public-url";
 export async function GET(request: Request, { params }: { params: Promise<{ system: string }> }) {
   const { system } = await params;
   const query = new URL(request.url).searchParams;
-  const connector = isBookingSystem(system) ? bookingSystems[system].connector() : null;
+  const connector = connectorFor(system);
   if (!isBookingSystem(system) || !connector) redirect(withError("/admin/hotels", "Unknown booking system."));
 
   const db = await getDb();

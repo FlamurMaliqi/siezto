@@ -26,9 +26,8 @@ const hotelForm = z
   .object({
     name: z.string().trim().min(1, { error: "Give the hotel a name." }),
     bookingSystem: z.enum(bookingSystemNames, { error: "Pick the hotel's booking system." }),
-    bookingPageUrl: z
-      .url({ protocol: /^https$/, error: "Enter the booking page's address, starting with https://." })
-      .transform((url) => new URL(url).origin),
+    // Kept whole: another booking system's address may say where the code goes.
+    bookingPageUrl: z.url({ protocol: /^https$/, error: "Enter the booking page's address, starting with https://." }),
     discountPercent: z.coerce
       .number({ error: discountRule })
       .int({ error: discountRule })

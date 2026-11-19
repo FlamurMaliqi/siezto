@@ -76,6 +76,10 @@ export default async function HotelsPage({
           Booking page
           <input name="bookingPageUrl" type="url" placeholder="https://alpina.booking.vayada.com" required />
         </label>
+        <p className="note">
+          For another booking system, put {"{code}"} where its address takes a discount code, like
+          https://hotel-alpina.ch/book?promo={"{code}"}. Without it, the guest types the code in.
+        </p>
         <div className="row">
           <label>
             Guest discount (%)

@@ -92,6 +92,6 @@ export async function followLink(db: Db, slug: string): Promise<string | null> {
     .set({ clicks: sql`${links.clicks} + 1` })
     .where(eq(links.id, target.linkId));
 
-  if (!target.code || !isBookingSystem(target.bookingSystem)) return target.bookingPageUrl;
+  if (!isBookingSystem(target.bookingSystem)) return target.bookingPageUrl;
   return bookingSystems[target.bookingSystem].bookingLink(target.bookingPageUrl, target.code);
 }
