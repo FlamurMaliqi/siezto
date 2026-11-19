@@ -101,6 +101,17 @@ So a creator's link opens the hotel's booking page, and the guest types the code
 - Bookings: on each webhook, and when catching up, Creator Links reads the coupons list, keeps bookings with its codes, and reads each of those bookings for status, dates and price.
 - IDs are kept as text.
 
+Built this way in `src/lib/booking-systems/hostaway.ts`, and tested against a pretend Hostaway (`src/dev/fake-hostaway.ts`).
+
+### To check with a real Hostaway account
+
+The docs leave these open, so the connector guesses them and a real test must confirm them:
+
+1. A code typed on the Booking Website shows up in `GET /v1/reservationCoupons` with the booking's `reservationId`.
+2. `couponPrice` there is the room price for the whole stay after the code.
+3. The reservation coupons list takes `limit` and `offset` and answers with `count`, like Hostaway's other lists.
+4. A webhook's body has the reservation in `data`, or its id in `objectId`.
+
 ## Sources
 
 1. Hostaway Public API reference, https://api.hostaway.com/documentation. Sections: Rate limits, Webhook events, Working with authorization token, Authentication, Revoke Authentication Token, Listing object, Reservation object, Reservation statuses, Retrieve a reservations list (with Filtering by date), Finance field Object, Finance Standard Fields, Owner Statement, Coupons (Coupon object, Create reservation coupon object, Reservation coupon object, Retrieve a reservation coupons list), Webhooks (Source IP addresses, Unified webhooks), Unified webhook log object.
