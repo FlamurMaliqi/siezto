@@ -51,6 +51,8 @@ Each result has `reservationId`, `confirmationCode`, `status`, `checkInDate`, `c
 
 Amounts are numbers in the currency's units, like `600` or `43.4`, not cents. ([guest folio invoice items](https://open-api-docs.guesty.com/reference/getguestfolioinvoiceitems))
 
+The clearest prices are in the guest folio: `GET /v1/guest-folio/overview?reservationIds=...&fields=currency,subTotalPrice,accommodationFareNet`, up to 200 bookings at a time. `accommodationFareNet` is the room price "after all discounts, promotions, markups, extra-person fees, fee deductions, adjustments", and `subTotalPrice` is "Accommodation fare plus all fees before taxes". Creator Links uses these: the room price is what the commission is on, and the fees are the extras. ([guest folio overview](https://open-api-docs.guesty.com/reference/guestfoliocontroller_getfoliooverview))
+
 The same coupon fields appear in Guesty's reservations report: "Coupon code: The coupon's code (will appear in uppercase)". Creator Links already compares codes in uppercase. ([Help Center: reservations reports](https://help.guesty.com/hc/en-gb/articles/23404643479069-Running-reservations-reports-for-financial-data))
 
 Other endpoints don't help:

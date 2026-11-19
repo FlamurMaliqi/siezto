@@ -1,4 +1,5 @@
 import type { Connector } from "./connector";
+import { guesty } from "./guesty";
 import { other } from "./other";
 import { vayada } from "./vayada";
 
@@ -6,7 +7,7 @@ export * from "./connector";
 
 // The booking systems a hotel can use. Each one's details live in its own
 // file; the rest of Creator Links only uses what's here and in connector.ts.
-export const bookingSystems = { vayada, other } satisfies Record<
+export const bookingSystems = { vayada, guesty, other } satisfies Record<
   string,
   {
     label: string;
