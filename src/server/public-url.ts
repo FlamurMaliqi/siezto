@@ -15,3 +15,9 @@ export async function publicBaseUrl(): Promise<string> {
 export async function connectReturnUrl(system: string): Promise<string> {
   return `${await publicBaseUrl()}/admin/connect/${system}`;
 }
+
+// The hotel's own address for its booking system's updates, for booking
+// systems the hotel connects with a pasted key.
+export async function hotelWebhookUrl(system: string, hotelId: string): Promise<string> {
+  return `${await publicBaseUrl()}/webhooks/${system}/${hotelId}`;
+}

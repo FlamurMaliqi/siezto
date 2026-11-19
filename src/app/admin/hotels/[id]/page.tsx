@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses } from "@/db/schema";
-import { bookingSystems, connectorFor, connects } from "@/lib/booking-systems";
+import { bookingSystems, connectorFor, connects, connectsWithKey, makesCodes } from "@/lib/booking-systems";
 import { approvalDate, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
@@ -17,6 +17,7 @@ import {
   addCreatorToHotelAction,
   catchUpAction,
   connectAction,
+  connectWithKeyAction,
   disconnectAction,
   replaceCodeAction,
   sendCodesAction,
@@ -84,9 +85,12 @@ export default async function HotelPage({
   const systemLabel = system?.label ?? hotel.bookingSystem;
   const bookingPage = system?.bookingLink(hotel.bookingPageUrl, null) ?? hotel.bookingPageUrl;
   const canEverConnect = connects(hotel.bookingSystem);
-  const canConnect = connectorFor(hotel.bookingSystem) !== null;
+  const connector = connectorFor(hotel.bookingSystem);
+  const keyForm = connector && connectsWithKey(connector) ? connector.key : null;
+  // Some booking systems can't take codes from Creator Links: the hotel makes them there by hand.
+  const codesByHand = connector !== null && !makesCodes(connector);
   const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
-  const codesToSend = connected && links.some((link) => link.code && !link.codeSent);
+  const codesToSend = connected && !codesByHand && links.some((link) => link.code && !link.codeSent);
   const onDay = today();
 
   return (
@@ -106,8 +110,10 @@ export default async function HotelPage({
       {!canEverConnect ? null : connected ? (
         <>
           <p>
-            Connected to {hotelConnection.externalHotelName} since {formatTime(hotelConnection.connectedAt)}. Creator
-            Links makes this hotel&apos;s codes in {systemLabel}, and {systemLabel} reports the bookings that use them.
+            Connected to {hotelConnection.externalHotelName} since {formatTime(hotelConnection.connectedAt)}.{" "}
+            {codesByHand
+              ? `${systemLabel} reports the bookings that use this hotel's codes.`
+              : `Creator Links makes this hotel's codes in ${systemLabel}, and ${systemLabel} reports the bookings that use them.`}
           </p>
           <p className="note">Bookings are in up to {formatTime(hotelConnection.caughtUpAt)}.</p>
           <div className="buttons">
@@ -119,29 +125,53 @@ export default async function HotelPage({
             </form>
           </div>
         </>
-      ) : canConnect ? (
+      ) : connector ? (
         <>
           <p className="note">
             {hotelConnection?.disconnectedAt
-              ? `Disconnected on ${formatTime(hotelConnection.disconnectedAt)}, so its codes stopped working in ${systemLabel}. `
+              ? codesByHand
+                ? `Disconnected on ${formatTime(hotelConnection.disconnectedAt)}. `
+                : `Disconnected on ${formatTime(hotelConnection.disconnectedAt)}, so its codes stopped working in ${systemLabel}. `
               : ""}
-            Connect once, and Creator Links makes the codes in {systemLabel} and hears about the bookings by itself.
+            {codesByHand
+              ? `Connect once, and Creator Links hears about the bookings by itself.`
+              : `Connect once, and Creator Links makes the codes in ${systemLabel} and hears about the bookings by itself.`}
           </p>
-          <form action={connectAction.bind(null, hotel.id)}>
-            <button>Connect {systemLabel}</button>
-          </form>
+          {keyForm ? (
+            <form action={connectWithKeyAction.bind(null, hotel.id)} className="form">
+              <p className="note">{keyForm.instructions}</p>
+              {keyForm.fields.map((field) => (
+                <label key={field.name}>
+                  {field.label}
+                  <input name={field.name} type="password" autoComplete="off" required />
+                </label>
+              ))}
+              <button>Connect {systemLabel}</button>
+            </form>
+          ) : (
+            <form action={connectAction.bind(null, hotel.id)}>
+              <button>Connect {systemLabel}</button>
+            </form>
+          )}
         </>
       ) : (
         <p className="note">The {systemLabel} connection isn&apos;t set up on this server. Its settings are in .env.example.</p>
       )}
 
       <h2>Creators</h2>
-      {!connected && (
+      {codesByHand ? (
         <p className="note">
-          {canEverConnect
-            ? `Until the hotel is connected, also make each code on the hotel's Promos page in ${systemLabel}, with ${hotel.discountPercent}% off.`
-            : `Also make each code in the hotel's booking system, with ${hotel.discountPercent}% off. Creator Links can't connect to it, so it doesn't make them there.`}
+          Make each code in {systemLabel} by hand, with {hotel.discountPercent}% off, spelled exactly as below.{" "}
+          {systemLabel} doesn&apos;t take codes from Creator Links. When a code is replaced, turn the old one off there.
         </p>
+      ) : (
+        !connected && (
+          <p className="note">
+            {canEverConnect
+              ? `Until the hotel is connected, also make each code on the hotel's Promos page in ${systemLabel}, with ${hotel.discountPercent}% off.`
+              : `Also make each code in the hotel's booking system, with ${hotel.discountPercent}% off. Creator Links can't connect to it, so it doesn't make them there.`}
+          </p>
+        )
       )}
       {codesToSend && (
         <div className="buttons">
@@ -175,7 +205,7 @@ export default async function HotelPage({
                   </td>
                   <td>
                     <code>{link.code ?? "–"}</code>
-                    {connected && link.code && (
+                    {connected && !codesByHand && link.code && (
                       <span className="note"> · {link.codeSent ? `in ${systemLabel}` : `not in ${systemLabel} yet`}</span>
                     )}
                   </td>
