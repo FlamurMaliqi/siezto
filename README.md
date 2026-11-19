@@ -16,6 +16,8 @@ Step 2, Creator Links' side (CRE-19): a hotel connects its booking system once, 
 
 Step 3 (CRE-20): a booking's commission is approved 14 days after its check-out, unless it was cancelled or a no-show. Once a month is over, the admin's Billing page bills it: one invoice per hotel and one payout per creator, each a page to print or send. The money still moves by hand, so each one is marked paid by hand. The hotel pays its commission on the room price only, and the creator's share of it is set per hotel.
 
+Pasted keys (CRE-24): holiday-rental systems give the owner an API key, which the owner pastes into the hotel's page once. Creator Links then hears about the bookings by itself, through a webhook address only for that hotel. Where the system can't make codes, the owner makes them there by hand. Lodgify is the first, in `src/lib/booking-systems/lodgify.ts`; what its API allows is in [docs/research/lodgify.md](docs/research/lodgify.md).
+
 ## Run it on a laptop
 
 ```sh
@@ -35,3 +37,12 @@ In a second terminal, run `npm run fake-vayada`. It starts a pretend Vayada on h
 2. On the hotel's page, click **Connect Vayada**, then **Allow** on the pretend Vayada's page.
 3. Open the creator's link and book on the pretend booking page.
 4. The booking shows up on the hotel's page. Cancel it or check the guest out on http://localhost:4100, and it changes there too.
+
+### Try the Lodgify connection
+
+In a second terminal, run `npm run fake-lodgify`. It starts a pretend Lodgify on http://localhost:4200, and `npm run dev` already points at it.
+
+1. Add a hotel with Lodgify as its booking system, with the booking page https://checkout.lodgify.com/seaside/501/reservation, and give a creator a link there.
+2. On http://localhost:4200, add the creator's code as a promotion, the way the owner would in Lodgify.
+3. On the hotel's page, paste the API key shown on http://localhost:4200 and click **Connect Lodgify**.
+4. Book with the code on http://localhost:4200. The booking shows up on the hotel's page; cancel it there, and it changes too.
