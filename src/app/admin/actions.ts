@@ -4,17 +4,23 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type Db, getDb } from "@/db";
 import { bookingStatuses } from "@/db/schema";
-import { BookingSystemError, bookingSystemNames, type Connector, connectorFor } from "@/lib/booking-systems";
+import {
+  BookingSystemError,
+  bookingSystemNames,
+  type Connector,
+  connectorFor,
+  connectsWithKey,
+} from "@/lib/booking-systems";
 import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
 import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
 import { billMonth, markInvoicePaid, markPayoutPaid } from "@/server/billing";
 import { addBooking, setBookingStatus } from "@/server/bookings";
-import { catchUp, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
+import { catchUp, connectWithKey, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
 import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { createHotel, getHotel } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
-import { connectReturnUrl } from "@/server/public-url";
+import { connectReturnUrl, hotelWebhookUrl } from "@/server/public-url";
 
 // The admin's forms post here. A mistake sends the person back to the form's
 // page with the message in ?error=, which the page shows above its forms.
@@ -186,11 +192,24 @@ export async function markPayoutPaidAction(payoutId: string) {
 // Sends the hotel to its booking system to approve Creator Links.
 export async function connectAction(hotelId: string) {
   const { db, hotel, connector } = await hotelConnector(hotelId);
+  if (connectsWithKey(connector)) fail(`/admin/hotels/${hotel.id}`, "Paste the key from the booking system instead.");
   const url = await startConnecting(db, connector, {
     hotelId: hotel.id,
     returnUrl: await connectReturnUrl(hotel.bookingSystem),
   });
   redirect(url);
+}
+
+// Connects the hotel with the key it pasted from its booking system.
+export async function connectWithKeyAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const { db, hotel, connector } = await hotelConnector(hotelId);
+  if (!connectsWithKey(connector)) fail(back, "This booking system connects on its own page. Click Connect.");
+  const values = Object.fromEntries(connector.key.fields.map(({ name }) => [name, String(formData.get(name) ?? "")]));
+  const webhookUrl = await hotelWebhookUrl(hotel.bookingSystem, hotel.id);
+  await attempt(back, () => connectWithKey(db, hotel.bookingSystem, connector, { hotelId: hotel.id, values, webhookUrl }));
+  await sendCodesOrFail(back, db, connector, hotel.id);
+  redirect(back);
 }
 
 export async function disconnectAction(hotelId: string) {

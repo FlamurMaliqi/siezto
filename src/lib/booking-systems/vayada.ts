@@ -1,7 +1,14 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { parseAmountToCents } from "@/lib/money";
-import { BookingSystemError, type BookingUpdate, type Connector, type Session } from "./connector";
+import {
+  type ApprovalConnector,
+  BookingSystemError,
+  type BookingUpdate,
+  type Connector,
+  type MakesCodes,
+  type Session,
+} from "./connector";
 
 // Everything Creator Links knows about Vayada. What Vayada accepts and sends
 // is in docs/vayada-contract.md.
@@ -105,7 +112,7 @@ const bookingEvents = new Set([
 ]);
 const bookingsPage = z.object({ bookings: z.array(bookingSchema), nextCursor: z.string().nullish() });
 
-export function createVayadaConnector(settings: VayadaSettings): Connector {
+export function createVayadaConnector(settings: VayadaSettings): ApprovalConnector & MakesCodes {
   const send = settings.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
   const now = settings.now ?? Date.now;
   const apiUrl = settings.apiUrl.replace(/\/+$/, "");
