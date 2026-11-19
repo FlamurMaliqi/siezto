@@ -70,7 +70,7 @@ describe("connecting", () => {
     ]);
     expect(await listLinksForHotel(db, hotelId)).toMatchObject([{ code: "MIA10", codeSent: true }]);
     // Vayada's hotel details replace the booking page address typed in by hand.
-    expect(await followLink(db, "mia-alpina")).toBe("https://alpina.vayada.test/book?promoCode=MIA10");
+    expect((await followLink(db, "mia-alpina"))?.bookingLink).toBe("https://alpina.vayada.test/book?promoCode=MIA10");
   });
 
   it("stores the credentials encrypted", async () => {

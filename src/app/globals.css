@@ -121,6 +121,12 @@ th {
   gap: 12px;
 }
 
+.form label.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .inline {
   display: flex;
   gap: 8px;

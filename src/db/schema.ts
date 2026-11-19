@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { BookingSystem } from "@/lib/booking-systems";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -19,6 +19,11 @@ export const hotels = pgTable(
     // The creator's part of it, also of the room price. Creator Links keeps
     // the rest: 800 of a 1000 commission leaves 2% for Creator Links.
     creatorBps: integer("creator_bps").notNull(),
+    // Whether a creator's link first opens a small page with the offer and
+    // the code (the perk page), instead of going straight to the booking page.
+    perkPage: boolean("perk_page").notNull().default(false),
+    // What else guests get, like "Free breakfast", shown on the perk page.
+    perk: text("perk"),
     createdAt: createdAt(),
   },
   (t) => [

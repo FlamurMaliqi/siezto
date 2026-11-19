@@ -12,7 +12,7 @@ import { addBooking, setBookingStatus } from "@/server/bookings";
 import { catchUp, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
 import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { InputError, isUniqueViolation } from "@/server/errors";
-import { createHotel, getHotel } from "@/server/hotels";
+import { createHotel, getHotel, setPerkPage } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
 import { connectReturnUrl } from "@/server/public-url";
 
@@ -21,6 +21,20 @@ import { connectReturnUrl } from "@/server/public-url";
 
 const codeRule = "Codes are 3 to 20 letters or numbers, like MIA10.";
 const discountRule = "The discount is a whole percentage from 1 to 90.";
+
+// The perk page's checkbox and the perk, in the hotel forms.
+const perkFields = {
+  perkPage: z
+    .literal("on")
+    .optional()
+    .transform((checked) => checked === "on"),
+  perk: z
+    .string()
+    .trim()
+    .max(60, { error: "Keep the perk short, like Free breakfast." })
+    .optional()
+    .transform((perk) => perk || null),
+};
 
 const hotelForm = z
   .object({
@@ -35,6 +49,7 @@ const hotelForm = z
       .max(90, { error: discountRule }),
     commissionPercent: field(readCommission, "The commission is a percentage like 10 or 8.5."),
     creatorPercent: field(readShare, "The creator's share is a percentage like 8 or 7.5."),
+    ...perkFields,
   })
   .refine((hotel) => hotel.creatorPercent <= hotel.commissionPercent, {
     error: "The creator's share can't be more than the commission.",
@@ -86,6 +101,14 @@ export async function createHotelAction(formData: FormData) {
     createHotel(db, { ...hotel, commissionBps: commissionPercent, creatorBps: creatorPercent }),
   );
   redirect(`/admin/hotels/${created.id}`);
+}
+
+export async function setPerkPageAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const input = parse(z.object(perkFields), formData, back);
+  const db = await getDb();
+  await attempt(back, () => setPerkPage(db, hotelId, input));
+  redirect(back);
 }
 
 export async function createCreatorAction(formData: FormData) {
