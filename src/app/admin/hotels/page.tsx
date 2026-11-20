@@ -98,6 +98,18 @@ export default async function HotelsPage({
           Creator&apos;s share of the room price (%)
           <input name="creatorPercent" inputMode="decimal" placeholder="Up to the commission. Creator Links keeps the rest." required />
         </label>
+        <label className="check">
+          <input name="perkPage" type="checkbox" />
+          Show a perk page
+        </label>
+        <p className="note">
+          Off, creators&apos; links go straight to the booking page. On, they first open a small page with the
+          discount, the perk and the code. It helps most when the booking page can&apos;t fill in the code.
+        </p>
+        <label>
+          Perk, if any
+          <input name="perk" maxLength={60} placeholder="Like Free breakfast" />
+        </label>
         <button>Add hotel</button>
       </form>
     </main>

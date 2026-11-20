@@ -27,6 +27,7 @@ import {
   sendCodesAction,
   setBookingStatusAction,
   setCheckEmailAction,
+  setPerkPageAction,
   turnOffEmailCopiesAction,
   turnOnEmailCopiesAction,
 } from "../../actions";
@@ -297,6 +298,24 @@ export default async function HotelPage({
           )}
         </>
       )}
+
+      <h2>Perk page</h2>
+      <p className="note">
+        {hotel.perkPage
+          ? "On: creators' links first open a small page with the discount, the perk and the code."
+          : "Off: creators' links go straight to the booking page."}
+      </p>
+      <form action={setPerkPageAction.bind(null, hotel.id)} className="form">
+        <label className="check">
+          <input name="perkPage" type="checkbox" defaultChecked={hotel.perkPage} />
+          Show a perk page
+        </label>
+        <label>
+          Perk, if any
+          <input name="perk" maxLength={60} defaultValue={hotel.perk ?? ""} placeholder="Like Free breakfast" />
+        </label>
+        <button>Save</button>
+      </form>
 
       <h2>Creators</h2>
       {codesByHand ? (

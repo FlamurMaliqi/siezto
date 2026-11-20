@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -35,6 +36,11 @@ export const hotels = pgTable(
     // Where the hotel's monthly check goes. Without it, the hotel is billed
     // without a check.
     checkEmail: text("check_email"),
+    // Whether a creator's link first opens a small page with the offer and
+    // the code (the perk page), instead of going straight to the booking page.
+    perkPage: boolean("perk_page").notNull().default(false),
+    // What else guests get, like "Free breakfast", shown on the perk page.
+    perk: text("perk"),
     createdAt: createdAt(),
   },
   (t) => [

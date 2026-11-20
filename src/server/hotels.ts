@@ -14,6 +14,9 @@ export type NewHotel = {
   commissionBps: number;
   // Without it, the creator gets the whole commission.
   creatorBps?: number;
+  // Without them, creators' links go straight to the booking page.
+  perkPage?: boolean;
+  perk?: string | null;
 };
 
 export async function createHotel(db: Db, hotel: NewHotel): Promise<Hotel> {
@@ -35,6 +38,14 @@ export async function getHotel(db: Db, id: string): Promise<Hotel | null> {
 export async function setCheckEmail(db: Db, hotelId: string, email: string | null) {
   if (!isUuid(hotelId)) throw new InputError("That hotel doesn't exist.");
   await db.update(hotels).set({ checkEmail: email }).where(eq(hotels.id, hotelId));
+}
+
+// Turns the perk page on or off, and sets what else guests get.
+export async function setPerkPage(db: Db, hotelId: string, input: { perkPage: boolean; perk: string | null }) {
+  const updated = isUuid(hotelId)
+    ? await db.update(hotels).set(input).where(eq(hotels.id, hotelId)).returning({ id: hotels.id })
+    : [];
+  if (updated.length === 0) throw new InputError("That hotel doesn't exist.");
 }
 
 // The counts name their tables in plain SQL: in a one-table query Drizzle

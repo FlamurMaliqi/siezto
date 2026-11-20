@@ -71,27 +71,56 @@ export async function listCodesForHotel(db: Db, hotelId: string) {
     .orderBy(asc(codes.code));
 }
 
-// Where a creator's link sends the guest: the hotel's booking page with the
-// link's current code filled in. Counts the click and stores nothing else.
-export async function followLink(db: Db, slug: string): Promise<string | null> {
+// Where a creator's link takes the guest. followLink counts the click and
+// stores nothing else.
+export type LinkTarget = {
+  // The hotel's booking page, with the link's current code filled in where
+  // the booking page has a place for it.
+  bookingLink: string;
+  // Whether bookingLink carries the code. Otherwise the guest types it in.
+  fillsInCode: boolean;
+  code: string | null;
+  // Whether the hotel shows the perk page first, and what it shows.
+  perkPage: boolean;
+  hotelName: string;
+  creatorName: string;
+  discountPercent: number;
+  perk: string | null;
+};
+
+export async function followLink(db: Db, slug: string): Promise<LinkTarget | null> {
   const [target] = await db
     .select({
       linkId: links.id,
       bookingSystem: hotels.bookingSystem,
       bookingPageUrl: hotels.bookingPageUrl,
       code: codes.code,
+      perkPage: hotels.perkPage,
+      hotelName: hotels.name,
+      creatorName: creators.name,
+      discountPercent: hotels.discountPercent,
+      perk: hotels.perk,
     })
     .from(links)
     .innerJoin(hotels, eq(hotels.id, links.hotelId))
+    .innerJoin(creators, eq(creators.id, links.creatorId))
     .leftJoin(codes, and(eq(codes.linkId, links.id), isNull(codes.retiredAt)))
     .where(eq(links.slug, slug));
   if (!target) return null;
+  const { linkId, bookingSystem, bookingPageUrl, ...shown } = target;
 
   await db
     .update(links)
     .set({ clicks: sql`${links.clicks} + 1` })
-    .where(eq(links.id, target.linkId));
+    .where(eq(links.id, linkId));
 
-  if (!isBookingSystem(target.bookingSystem)) return target.bookingPageUrl;
-  return bookingSystems[target.bookingSystem].bookingLink(target.bookingPageUrl, target.code);
+  if (!isBookingSystem(bookingSystem)) return { ...shown, bookingLink: bookingPageUrl, fillsInCode: false };
+  const system = bookingSystems[bookingSystem];
+  const withCode = system.bookingLink(bookingPageUrl, shown.code);
+  return {
+    ...shown,
+    bookingLink: withCode,
+    // The same test for every booking system: the code is filled in when it changes the address.
+    fillsInCode: shown.code !== null && withCode !== system.bookingLink(bookingPageUrl, null),
+  };
 }
