@@ -15,7 +15,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "fake-vayada": "tsx src/dev/fake-vayada-server.ts",
     "fake-lodgify": "tsx src/dev/fake-lodgify-server.ts",
-    "catch-up": "tsx src/jobs/catch-up.ts"
+    "catch-up": "tsx src/jobs/catch-up.ts",
+    "daily": "tsx src/jobs/daily.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.14",

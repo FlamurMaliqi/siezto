@@ -1,6 +1,16 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { type BookingStatus, bookings, codes, commissions, creators, invoices, links } from "@/db/schema";
+import {
+  type BookingStatus,
+  bookings,
+  type CheckMark,
+  codes,
+  commissions,
+  creators,
+  invoices,
+  links,
+  monthlyCheckBookings,
+} from "@/db/schema";
 import { InputError, isUuid } from "./errors";
 
 export type NewBooking = {
@@ -57,6 +67,9 @@ export async function listBookingsForHotel(db: Db, hotelId: string) {
       billedCents: commissions.commissionCents,
       invoiceId: invoices.id,
       invoiceNumber: invoices.number,
+      // What the hotel marked in its monthly check: then nobody earns from it.
+      hotelMark: sql<CheckMark | null>`(select ${monthlyCheckBookings.mark} from ${monthlyCheckBookings}
+        where ${monthlyCheckBookings.bookingId} = ${bookings.id} and ${monthlyCheckBookings.mark} is not null limit 1)`,
     })
     .from(bookings)
     // A booking whose code was taken off has no creator.

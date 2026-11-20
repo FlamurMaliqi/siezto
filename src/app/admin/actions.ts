@@ -18,9 +18,11 @@ import { addBooking, setBookingStatus } from "@/server/bookings";
 import { catchUp, connectWithKey, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
 import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { InputError, isUniqueViolation } from "@/server/errors";
-import { createHotel, getHotel } from "@/server/hotels";
+import { outboxMailer } from "@/server/email";
+import { createHotel, getHotel, setCheckEmail } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
-import { connectReturnUrl, hotelWebhookUrl } from "@/server/public-url";
+import { runDueToday } from "@/server/monthly-checks";
+import { connectReturnUrl, hotelWebhookUrl, publicBaseUrl } from "@/server/public-url";
 
 // The admin's forms post here. A mistake sends the person back to the form's
 // page with the message in ?error=, which the page shows above its forms.
@@ -172,6 +174,26 @@ export async function billMonthAction(formData: FormData) {
   const back = "/admin/billing";
   const db = await getDb();
   await attempt(back, () => billMonth(db, String(formData.get("month") ?? "")));
+  redirect(back);
+}
+
+// Where the hotel's monthly check goes. An empty field removes it.
+export async function setCheckEmailAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const email = String(formData.get("checkEmail") ?? "").trim();
+  if (email !== "" && !z.email().safeParse(email).success) fail(back, "Check the email address.");
+  const db = await getDb();
+  await attempt(back, () => setCheckEmail(db, hotelId, email || null));
+  redirect(back);
+}
+
+// What `npm run daily` does, for a laptop: there the embedded database can't
+// be shared with a running app.
+export async function runDueTodayAction() {
+  const back = "/admin/billing";
+  const db = await getDb();
+  const { problems } = await attempt(back, async () => runDueToday(db, outboxMailer(db), await publicBaseUrl()));
+  if (problems.length > 0) fail(back, `Some lists weren't sent. ${problems.join(" ")}`);
   redirect(back);
 }
 

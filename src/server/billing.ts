@@ -1,59 +1,128 @@
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "@/db";
-import { billedMonths, bookings, codes, commissions, creators, hotels, invoices, links, payouts } from "@/db/schema";
+import {
+  billedMonths,
+  bookings,
+  codes,
+  commissions,
+  creators,
+  hotels,
+  invoices,
+  links,
+  monthlyCheckBookings,
+  monthlyChecks,
+  payouts,
+} from "@/db/schema";
 import {
   addDays,
   approvalDate,
   approvalDays,
   commissionCents,
+  formatDay,
   formatMonth,
   isMonth,
   lastDayOfMonth,
+  markingDeadline,
   today,
 } from "@/lib/commission";
 import { InputError, isUniqueViolation, isUuid } from "./errors";
 import { decrypt } from "./secrets";
 
+// checkOutReported() from src/lib/commission.ts, in SQL: the booking system
+// reported that the guest checked out, which wins over the hotel's mark.
+export const checkOutReportedSql = () =>
+  sql`(${bookings.status} = 'checked_out' and ${bookings.source} <> 'manual')`;
+
+// The bookings a month's bill takes in: approved by the month's end, not
+// billed before, and not marked by the hotel in a monthly check, unless the
+// booking system reported the check-out. Where the
+// hotel got a list for the month, only the bookings on it: one that came in
+// after the list waits for next month's. The list on the 1st comes from here
+// too, so it shows what the bill on the 8th would take in.
+export function dueForBill(db: Db, month: string, hotelId?: string) {
+  const marked = db
+    .select({ one: sql`1` })
+    .from(monthlyCheckBookings)
+    .where(and(eq(monthlyCheckBookings.bookingId, bookings.id), isNotNull(monthlyCheckBookings.mark)));
+  const listMade = db
+    .select({ one: sql`1` })
+    .from(monthlyChecks)
+    .where(and(eq(monthlyChecks.hotelId, bookings.hotelId), eq(monthlyChecks.month, month)));
+  const onList = db
+    .select({ one: sql`1` })
+    .from(monthlyCheckBookings)
+    .innerJoin(monthlyChecks, eq(monthlyChecks.id, monthlyCheckBookings.checkId))
+    .where(and(eq(monthlyCheckBookings.bookingId, bookings.id), eq(monthlyChecks.month, month)));
+  return db
+    .select({
+      bookingId: bookings.id,
+      hotelId: bookings.hotelId,
+      hotelName: hotels.name,
+      creatorId: links.creatorId,
+      creatorName: creators.name,
+      currency: bookings.currency,
+      checkOut: bookings.checkOut,
+      roomCents: sql<number>`greatest(${bookings.amountCents} - ${bookings.extrasCents}, 0)`.mapWith(Number),
+      commissionBps: hotels.commissionBps,
+      creatorBps: hotels.creatorBps,
+    })
+    .from(bookings)
+    .innerJoin(codes, eq(codes.id, bookings.codeId))
+    .innerJoin(links, eq(links.id, codes.linkId))
+    .innerJoin(creators, eq(creators.id, links.creatorId))
+    .innerJoin(hotels, eq(hotels.id, bookings.hotelId))
+    .leftJoin(commissions, eq(commissions.bookingId, bookings.id))
+    .where(
+      and(
+        hotelId === undefined ? undefined : eq(bookings.hotelId, hotelId),
+        isNull(commissions.bookingId),
+        inArray(bookings.status, ["confirmed", "checked_out"]),
+        // Approved by the month's end.
+        lte(bookings.checkOut, addDays(lastDayOfMonth(month), -approvalDays)),
+        or(checkOutReportedSql(), notExists(marked)),
+        or(notExists(listMade), exists(onList)),
+      ),
+    )
+    .orderBy(asc(bookings.checkOut));
+}
+
 // Bills a month, once it's over: one invoice per hotel and one payout per
 // creator, for every commission approved by the month's end and not billed
 // before. A commission approved late, for example after a late booking
 // update, goes on the next month's. Each commission is fixed as it's billed.
+// While hotels can still mark bookings for the month, it waits.
 export async function billMonth(db: Db, month: string, onDay = today()) {
   if (!isMonth(month)) throw new InputError("Pick a month.");
   const lastDay = lastDayOfMonth(month);
   if (lastDay >= onDay) throw new InputError(`${formatMonth(month)} isn't over yet.`);
+  const deadline = markingDeadline(month);
+  if (onDay <= deadline) {
+    const [check] = await db.select({ id: monthlyChecks.id }).from(monthlyChecks).where(eq(monthlyChecks.month, month)).limit(1);
+    if (check) {
+      throw new InputError(
+        `Hotels can mark ${formatMonth(month)}'s bookings until ${formatDay(deadline)}. Bill it after that.`,
+      );
+    }
+  }
 
   try {
     return await db.transaction(async (tx) => {
       await tx.insert(billedMonths).values({ month });
-      const due = await tx
-        .select({
-          bookingId: bookings.id,
-          hotelId: bookings.hotelId,
-          hotelName: hotels.name,
-          creatorId: links.creatorId,
-          creatorName: creators.name,
-          currency: bookings.currency,
-          checkOut: bookings.checkOut,
-          roomCents: sql<number>`greatest(${bookings.amountCents} - ${bookings.extrasCents}, 0)`.mapWith(Number),
-          commissionBps: hotels.commissionBps,
-          creatorBps: hotels.creatorBps,
-        })
-        .from(bookings)
-        .innerJoin(codes, eq(codes.id, bookings.codeId))
-        .innerJoin(links, eq(links.id, codes.linkId))
-        .innerJoin(creators, eq(creators.id, links.creatorId))
-        .innerJoin(hotels, eq(hotels.id, bookings.hotelId))
-        .leftJoin(commissions, eq(commissions.bookingId, bookings.id))
-        .where(
-          and(
-            isNull(commissions.bookingId),
-            inArray(bookings.status, ["confirmed", "checked_out"]),
-            // Approved by the month's end.
-            lte(bookings.checkOut, addDays(lastDay, -approvalDays)),
-          ),
-        )
-        .orderBy(asc(bookings.checkOut));
+      const due = await dueForBill(tx, month);
       const lines = due.map((line) => ({ ...line, ...commissionCents(line.roomCents, line) }));
 
       const invoiceIds = new Map<string, string>();

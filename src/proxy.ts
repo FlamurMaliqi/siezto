@@ -3,17 +3,23 @@ import { type NextRequest, NextResponse } from "next/server";
 // Creators' links (/<slug>) and the home page are public, and so are the
 // addresses booking systems post booking updates to (/webhooks/<system>, and
 // /webhooks/<system>/<hotel id> for pasted keys), which check each message's
-// signature instead. Everything else, including
-// every form post, needs the admin password. Without ADMIN_PASSWORD the
-// admin is open under `npm run dev` and closed everywhere else.
+// signature instead. A hotel's monthly check
+// (/check/<secret>) is public too: the secret in its link lets the hotel in.
+// Its marks post to a route of their own, never as a server action, so an
+// admin action can't be called through it. Everything else, including every
+// form post, needs the admin password. Without ADMIN_PASSWORD the admin is
+// open under `npm run dev` and closed everywhere else.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isLinkOrHome =
-    (request.method === "GET" || request.method === "HEAD") &&
-    /^\/[a-z0-9-]*$/i.test(pathname) &&
-    pathname.toLowerCase() !== "/admin";
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  const isLinkOrHome = isRead && /^\/[a-z0-9-]*$/i.test(pathname) && pathname.toLowerCase() !== "/admin";
   const isWebhook = request.method === "POST" && /^\/webhooks\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(pathname);
-  if (isLinkOrHome || isWebhook) return NextResponse.next();
+  const isHotelCheck =
+    (isRead && /^\/check\/[A-Za-z0-9_-]+$/.test(pathname)) ||
+    (request.method === "POST" &&
+      /^\/check\/[A-Za-z0-9_-]+\/mark$/.test(pathname) &&
+      !request.headers.has("next-action"));
+  if (isLinkOrHome || isWebhook || isHotelCheck) return NextResponse.next();
 
   const password = process.env.ADMIN_PASSWORD;
   if (!password) {
