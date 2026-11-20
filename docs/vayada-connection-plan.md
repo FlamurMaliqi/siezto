@@ -1,6 +1,6 @@
 # Build plan: the Vayada connection
 
-Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18), and so are **Creator Links' side of step 2** (CRE-19), tested against a pretend Vayada, and **step 3**, billing by hand (CRE-20). Vayada's side of step 2 and step 4 aren't approved yet.
+Written 2026-10-30, rewritten the same day. Flamur gives the go step by step. **Step 1 is built** (31 October, CRE-18), and so are **Creator Links' side of step 2** (CRE-19), tested against a pretend Vayada, and **step 3**, billing by hand (CRE-20). Flamur gave the go for Vayada's side of step 2 on 2026-11-19; it went to the Vayada coordinator workspace. Step 4 isn't approved yet.
 
 Flamur decided that Creator Links does all of the work and Vayada is just its first connection partner, like Mews and the others later. Nothing about creators goes into Vayada. The reasons are in [strategy.md](strategy.md); what Vayada's code already has is in [planning-notes-2026-10-30.md](planning-notes-2026-10-30.md), under "Finding: Vayada's code". Linear has the same plan as a project document.
 
