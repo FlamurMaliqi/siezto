@@ -5,10 +5,12 @@ import { getDb } from "@/db";
 import { type BookingStatus, bookingStatuses, type CheckMark } from "@/db/schema";
 import { bookingSystems, connectorFor, connects, connectsWithKey, makesCodes } from "@/lib/booking-systems";
 import { approvalDate, checkOutReported, commissionCents, earnsCommission, today } from "@/lib/commission";
+import { mailboxFromEnv, readerFromEnv } from "@/lib/email-copies";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
 import { listCreators } from "@/server/creators";
+import { getEmailCopies, latestEmailPerBooking, listEmailsForHotel, listEmailsToCheck } from "@/server/email-copies";
 import { getHotel } from "@/server/hotels";
 import { listCodesForHotel, listLinksForHotel } from "@/server/links";
 import { publicBaseUrl } from "@/server/public-url";
@@ -19,12 +21,17 @@ import {
   connectAction,
   connectWithKeyAction,
   disconnectAction,
+  fetchEmailsAction,
+  markEmailCheckedAction,
   replaceCodeAction,
   sendCodesAction,
   setBookingStatusAction,
   setCheckEmailAction,
+  turnOffEmailCopiesAction,
+  turnOnEmailCopiesAction,
 } from "../../actions";
 import { ErrorNote } from "../../error-note";
+import { outcomeLabels } from "./emails/outcome-labels";
 
 const statusLabels: Record<BookingStatus, string> = {
   confirmed: "Confirmed",
@@ -79,14 +86,19 @@ export default async function HotelPage({
   const hotel = await getHotel(db, id);
   if (!hotel) notFound();
 
-  const [links, codes, bookings, creators, baseUrl, hotelConnection] = await Promise.all([
-    listLinksForHotel(db, hotel.id),
-    listCodesForHotel(db, hotel.id),
-    listBookingsForHotel(db, hotel.id),
-    listCreators(db),
-    publicBaseUrl(),
-    getConnection(db, hotel.id),
-  ]);
+  const [links, codes, bookings, creators, baseUrl, hotelConnection, copies, emails, emailsToCheck, emailOfBooking] =
+    await Promise.all([
+      listLinksForHotel(db, hotel.id),
+      listCodesForHotel(db, hotel.id),
+      listBookingsForHotel(db, hotel.id),
+      listCreators(db),
+      publicBaseUrl(),
+      getConnection(db, hotel.id),
+      getEmailCopies(db, hotel.id),
+      listEmailsForHotel(db, hotel.id),
+      listEmailsToCheck(db, hotel.id),
+      latestEmailPerBooking(db, hotel.id),
+    ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
   const system = bookingSystems[hotel.bookingSystem];
   const systemLabel = system?.label ?? hotel.bookingSystem;
@@ -99,6 +111,9 @@ export default async function HotelPage({
   const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
   const codesToSend = connected && !codesByHand && links.some((link) => link.code && !link.codeSent);
   const onDay = today();
+  const mailbox = mailboxFromEnv();
+  const copiesOn = copies !== null && copies.turnedOffAt === null;
+  const emailLink = (emailId: string) => `/admin/hotels/${hotel.id}/emails/${emailId}`;
 
   return (
     <main>
@@ -163,6 +178,124 @@ export default async function HotelPage({
         </>
       ) : (
         <p className="note">The {systemLabel} connection isn&apos;t set up on this server. Its settings are in .env.example.</p>
+      )}
+
+      {!canEverConnect && (
+        <>
+          <h2>Booking email copies</h2>
+          {!copiesOn ? (
+            <>
+              <p className="note">
+                Many booking systems, like SiteMinder and Cloudbeds, can copy each booking email to another address.
+                Turn this on to give the hotel its own address: Creator Links then reads each copied email and records
+                the bookings that used a creator&apos;s code.
+              </p>
+              <form action={turnOnEmailCopiesAction.bind(null, hotel.id)}>
+                <button>Turn on email copies</button>
+              </form>
+            </>
+          ) : (
+            <>
+              {mailbox ? (
+                <>
+                  <p>
+                    Copy booking emails to <code>{mailbox.addressFor(copies.token)}</code>
+                  </p>
+                  <p className="note">
+                    The hotel adds it where its booking system copies booking emails to, like SiteMinder&apos;s
+                    &quot;Reservation confirmation CC e-mail&quot;.
+                  </p>
+                </>
+              ) : (
+                <p className="note">Email copies aren&apos;t set up on this server. Their settings are in .env.example.</p>
+              )}
+              {!readerFromEnv() && <p className="note">Set ANTHROPIC_API_KEY, so the AI reads the emails.</p>}
+              <div className="buttons">
+                {mailbox && (
+                  <form action={fetchEmailsAction.bind(null, hotel.id)}>
+                    <button>Fetch new emails</button>
+                  </form>
+                )}
+                <form action={turnOffEmailCopiesAction.bind(null, hotel.id)}>
+                  <button>Turn off email copies</button>
+                </form>
+              </div>
+            </>
+          )}
+
+          {emailsToCheck.length > 0 && (
+            <>
+              <h3>Check by hand</h3>
+              <p className="note">
+                The AI wasn&apos;t sure about these emails. If one is a booking with a creator&apos;s code, add it under
+                Bookings. Then mark it as checked.
+              </p>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Received</th>
+                      <th>Email</th>
+                      <th>Why</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {emailsToCheck.map((email) => (
+                      <tr key={email.id}>
+                        <td>{formatTime(email.receivedAt)}</td>
+                        <td className="wrap">
+                          <Link href={emailLink(email.id)}>{email.subject || "(no subject)"}</Link>
+                        </td>
+                        <td className="wrap">{email.note}</td>
+                        <td>
+                          <form action={markEmailCheckedAction.bind(null, hotel.id, email.id)}>
+                            <button>Checked</button>
+                          </form>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {emails.length > 0 && (
+            <>
+              <h3>Emails read</h3>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Received</th>
+                      <th>From</th>
+                      <th>Email</th>
+                      <th>What came of it</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {emails.map((email) => (
+                      <tr key={email.id}>
+                        <td>{formatTime(email.receivedAt)}</td>
+                        <td>{email.fromAddress}</td>
+                        <td className="wrap">
+                          <Link href={emailLink(email.id)}>{email.subject || "(no subject)"}</Link>
+                        </td>
+                        <td className="wrap">
+                          {outcomeLabels[email.outcome]}
+                          {email.bookingReference && ` ${email.bookingReference}`}
+                          {email.note && <span className="note"> · {email.note}</span>}
+                          {email.checkedAt && <span className="note"> · checked</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
       )}
 
       <h2>Creators</h2>
@@ -316,9 +449,17 @@ export default async function HotelPage({
                     {booking.checkIn} → {booking.checkOut}
                   </td>
                   <td>{formatCents(booking.amountCents - booking.extrasCents, booking.currency)}</td>
-                  <td>{booking.source === "manual" ? "By hand" : systemLabel}</td>
                   <td>
-                    {booking.source === "manual" ? (
+                    {booking.source === "manual" ? "By hand" : booking.source === "email" ? "Email copy" : systemLabel}
+                    {emailOfBooking.has(booking.id) && (
+                      <>
+                        {" · "}
+                        <Link href={emailLink(emailOfBooking.get(booking.id) ?? "")}>email</Link>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {booking.source === "manual" || booking.source === "email" ? (
                       <form action={setBookingStatusAction.bind(null, hotel.id, booking.id)} className="inline">
                         <select name="status" defaultValue={booking.status} aria-label={`Status of ${booking.reference}`}>
                           {statusOptions}

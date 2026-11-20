@@ -172,3 +172,18 @@ tfoot th {
     display: none;
   }
 }
+
+/* Long text in a table cell, like an email's subject, wraps. */
+td.wrap {
+  min-width: 200px;
+  white-space: normal;
+}
+
+.email-text {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -18,6 +18,8 @@ Step 3 (CRE-20): a booking's commission is approved 14 days after its check-out,
 
 Pasted keys (CRE-24): holiday-rental systems give the owner an API key, which the owner pastes into the hotel's page once. Creator Links then hears about the bookings by itself, through a webhook address only for that hotel. Where the system can't make codes, the owner makes them there by hand. Lodgify is the first, in `src/lib/booking-systems/lodgify.ts`; what its API allows is in [docs/research/lodgify.md](docs/research/lodgify.md).
 
+Copied booking emails (CRE-10): a hotel on another booking system, like SiteMinder or Cloudbeds, gets its own address and adds it to its booking emails. Creator Links reads each copied email with AI and records the bookings that used a creator's code; anything unclear goes to a "Check by hand" list on the hotel's page. It runs against a pretend Postmark until there's an account. Details: [docs/booking-email-copies.md](docs/booking-email-copies.md).
+
 ## Run it on a laptop
 
 ```sh
