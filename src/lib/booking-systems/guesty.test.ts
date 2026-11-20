@@ -56,7 +56,7 @@ beforeEach(async () => {
 
 describe("the creator's link", () => {
   it("opens Guesty's booking site, where the guest types the code in", async () => {
-    expect(await followLink(db, "mia-seaside")).toBe("https://seaside.guestybookings.com/en/properties");
+    expect((await followLink(db, "mia-seaside"))?.bookingLink).toBe("https://seaside.guestybookings.com/en/properties");
   });
 
   it("fills in the code where the hotel's own website has a place for it", () => {

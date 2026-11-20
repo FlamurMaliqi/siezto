@@ -48,7 +48,7 @@ beforeEach(async () => {
 
 describe("the creator's link", () => {
   it("fills in the code on a Lodgify checkout page", async () => {
-    expect(await followLink(db, "mia-seaside")).toBe(
+    expect((await followLink(db, "mia-seaside"))?.bookingLink).toBe(
       "https://checkout.lodgify.com/seaside/501/reservation?promotion=MIA10",
     );
   });
