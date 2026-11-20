@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type Db, openEmbeddedDb } from "@/db";
 import { type BookingStatus, bookings, connections } from "@/db/schema";
 import { billMonth, getInvoice, listInvoices } from "./billing";
-import { listBookingsForHotel } from "./bookings";
+import { addBooking, listBookingsForHotel, setBookingStatus } from "./bookings";
 import { takeInEvent } from "./connections";
 import { createCreator } from "./creators";
 import { listOutbox, type Mailer, outboxMailer } from "./email";
@@ -157,6 +157,36 @@ describe("the hotel's link", () => {
     await run("2026-12-01");
     await run("2026-12-08");
     expect(await billedReferences("Hotel Alpina", "2026-11")).toEqual(["F"]);
+  });
+
+  it("keeps the hotel's mark on an email copy's booking whose check-out was typed in by hand", async () => {
+    // Email copies only ever say confirmed or cancelled, so a check-out on
+    // one was set by hand. It isn't a report from the booking system.
+    const alpina = hotelIds["Hotel Alpina"];
+    const copied = await addBooking(db, {
+      hotelId: alpina,
+      codeId: codeIds.SARA10,
+      reference: "E",
+      checkIn: "2026-10-02",
+      checkOut: "2026-10-06",
+      amountCents: 30000,
+      currency: "EUR",
+      status: "confirmed",
+      source: "email",
+    });
+    await run("2026-11-01");
+    const token = await linkTokenFor("front@alpina.example.com");
+    await markBooking(db, { token, bookingId: copied.id, mark: "cancelled" }, "2026-11-02");
+    await setBookingStatus(db, { hotelId: alpina, bookingId: copied.id, status: "checked_out" });
+
+    expect((await getCheck(db, token, "2026-11-03"))?.bookings.find((listed) => listed.reference === "E")).toMatchObject({
+      checkOutReportedBy: null,
+      mark: "cancelled",
+    });
+    // The hotel can still change its mark, and the bill leaves the booking out.
+    await markBooking(db, { token, bookingId: copied.id, mark: "no_show" }, "2026-11-03");
+    await run("2026-11-08");
+    expect(await billedReferences("Hotel Alpina", "2026-10")).toEqual(["C", "A", "B"]);
   });
 
   it("lets the hotel take a mark off until the deadline", async () => {

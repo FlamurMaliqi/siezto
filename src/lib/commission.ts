@@ -38,9 +38,11 @@ export const lastMarkingDay = 7;
 // wins over the hotel's mark, and the booking earns, also when the report
 // came after the mark. In every other case the hotel's mark wins (Flamur,
 // 2026-11-20). A status typed in by hand isn't a report from the booking
-// system. billing.ts has the same rule in SQL.
+// system, and neither is one on an email copy's booking: email copies only
+// ever say confirmed or cancelled, so its check-out was typed in by hand.
+// billing.ts has the same rule in SQL.
 export function checkOutReported(booking: { status: BookingStatus; source: string }): boolean {
-  return booking.status === "checked_out" && booking.source !== "manual";
+  return booking.status === "checked_out" && booking.source !== "manual" && booking.source !== "email";
 }
 
 export function markingDeadline(month: string): string {

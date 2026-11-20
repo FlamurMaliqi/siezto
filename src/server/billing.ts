@@ -45,7 +45,7 @@ import { decrypt } from "./secrets";
 // checkOutReported() from src/lib/commission.ts, in SQL: the booking system
 // reported that the guest checked out, which wins over the hotel's mark.
 export const checkOutReportedSql = () =>
-  sql`(${bookings.status} = 'checked_out' and ${bookings.source} <> 'manual')`;
+  sql`(${bookings.status} = 'checked_out' and ${bookings.source} not in ('manual', 'email'))`;
 
 // The bookings a month's bill takes in: approved by the month's end, not
 // billed before, and not marked by the hotel in a monthly check, unless the
