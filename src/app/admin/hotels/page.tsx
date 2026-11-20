@@ -80,6 +80,10 @@ export default async function HotelsPage({
           For another booking system, put {"{code}"} where its address takes a discount code, like
           https://hotel-alpina.ch/book?promo={"{code}"}. Without it, the guest types the code in.
         </p>
+        <p className="note">
+          On Lodgify, use the rental&apos;s checkout page, like https://checkout.lodgify.com/seaside/501/reservation,
+          and the creator&apos;s link fills in the code.
+        </p>
         <div className="row">
           <label>
             Guest discount (%)
