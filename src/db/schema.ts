@@ -41,6 +41,13 @@ export const hotels = pgTable(
     perkPage: boolean("perk_page").notNull().default(false),
     // What else guests get, like "Free breakfast", shown on the perk page.
     perk: text("perk"),
+    // The hotel's own website, as the hotel gave it in setup.
+    website: text("website"),
+    // Which booking system the hotel's website uses, by the finder's name
+    // for it (src/lib/booking-system-finder/systems.ts), like "siteminder".
+    // bookingSystem above says how Creator Links connects to it, which for
+    // most of them is "other". Empty until the hotel says.
+    bookingEngine: text("booking_engine"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -393,6 +400,47 @@ export const bookingEmails = pgTable(
     ),
   ],
 );
+
+// The email addresses that sign in for a hotel, lowercase. The admin adds
+// one by inviting it. Each address signs in for one hotel.
+export const hotelEmails = pgTable("hotel_emails", {
+  email: text("email").primaryKey(),
+  hotelId: uuid("hotel_id")
+    .notNull()
+    .references(() => hotels.id),
+  createdAt: createdAt(),
+});
+
+// Each sign-in email: a link and a 6-digit code, both kept only as hashes.
+// Either one signs in once, for a short while.
+export const signInRequests = pgTable(
+  "sign_in_requests",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email")
+      .notNull()
+      .references(() => hotelEmails.email),
+    linkHash: text("link_hash").notNull().unique(),
+    codeHash: text("code_hash").notNull(),
+    // How often a code was typed for it, right or wrong.
+    codeTries: integer("code_tries").notNull().default(0),
+    createdAt: createdAt(),
+    // When it signed someone in, or a newer email replaced it.
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [index("sign_in_requests_email_created").on(t.email, t.createdAt)],
+);
+
+// The devices a hotel is signed in on. The device keeps the token in a
+// cookie; only its hash is kept here.
+export const hotelSessions = pgTable("hotel_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  email: text("email")
+    .notNull()
+    .references(() => hotelEmails.email),
+  createdAt: createdAt(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 // How far each mailbox's emails have been fetched. The next fetch starts
 // there, in case the webhook missed some.

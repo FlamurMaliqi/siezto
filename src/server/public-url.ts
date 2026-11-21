@@ -21,3 +21,9 @@ export async function connectReturnUrl(system: string): Promise<string> {
 export async function hotelWebhookUrl(system: string, hotelId: string): Promise<string> {
   return `${await publicBaseUrl()}/webhooks/${system}/${hotelId}`;
 }
+
+// Where the booking system sends the hotel back when it approved Creator
+// Links on its own setup pages. The booking system needs it registered too.
+export async function hotelConnectReturnUrl(system: string): Promise<string> {
+  return `${await publicBaseUrl()}/hotel/connect/${system}`;
+}

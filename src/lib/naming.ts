@@ -1,7 +1,7 @@
 const wordsWithDashes = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Paths the app uses itself, so no creator's link can take them.
-const reservedSlugs = new Set(["admin", "api"]);
+const reservedSlugs = new Set(["admin", "api", "hotel"]);
 
 // "@Mia" → "mia". Handles go into links and codes.
 export function normalizeHandle(input: string): string | null {

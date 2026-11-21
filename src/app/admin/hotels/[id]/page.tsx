@@ -11,6 +11,8 @@ import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
 import { listCreators } from "@/server/creators";
 import { getEmailCopies, latestEmailPerBooking, listEmailsForHotel, listEmailsToCheck } from "@/server/email-copies";
+import { listHotelEmails } from "@/server/hotel-sign-in";
+import { systemLabel as engineLabel } from "@/server/hotel-setup";
 import { getHotel } from "@/server/hotels";
 import { listCodesForHotel, listLinksForHotel } from "@/server/links";
 import { publicBaseUrl } from "@/server/public-url";
@@ -22,6 +24,7 @@ import {
   connectWithKeyAction,
   disconnectAction,
   fetchEmailsAction,
+  inviteHotelAction,
   markEmailCheckedAction,
   replaceCodeAction,
   sendCodesAction,
@@ -82,13 +85,24 @@ export default async function HotelPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  const [{ id }, { error }] = await Promise.all([params, searchParams]);
+  const [{ id }, { error, invited }] = await Promise.all([params, searchParams]);
   const db = await getDb();
   const hotel = await getHotel(db, id);
   if (!hotel) notFound();
 
-  const [links, codes, bookings, creators, baseUrl, hotelConnection, copies, emails, emailsToCheck, emailOfBooking] =
-    await Promise.all([
+  const [
+    links,
+    codes,
+    bookings,
+    creators,
+    baseUrl,
+    hotelConnection,
+    copies,
+    emails,
+    emailsToCheck,
+    emailOfBooking,
+    signInEmails,
+  ] = await Promise.all([
       listLinksForHotel(db, hotel.id),
       listCodesForHotel(db, hotel.id),
       listBookingsForHotel(db, hotel.id),
@@ -99,6 +113,7 @@ export default async function HotelPage({
       listEmailsForHotel(db, hotel.id),
       listEmailsToCheck(db, hotel.id),
       latestEmailPerBooking(db, hotel.id),
+      listHotelEmails(db, hotel.id),
     ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
   const system = bookingSystems[hotel.bookingSystem];
@@ -123,11 +138,34 @@ export default async function HotelPage({
       </p>
       <h1>{hotel.name}</h1>
       <p className="note">
-        {systemLabel} · <a href={bookingPage}>{hotel.bookingPageUrl}</a> · guests get{" "}
+        {engineLabel(hotel) ?? systemLabel} · <a href={bookingPage}>{hotel.bookingPageUrl}</a> · guests get{" "}
         {hotel.discountPercent}% off · commission {formatBps(hotel.commissionBps)}, of which the creator gets{" "}
         {formatBps(hotel.creatorBps)}
       </p>
       <ErrorNote message={error} />
+
+      <h2>Hotel sign-in</h2>
+      <p className="note">
+        The hotel sets itself up on its own pages, at <code>{`${baseUrl}/hotel`}</code>. Invite its email: it gets a
+        link and a code to sign in, with no password.
+        {signInEmails.length > 0 && ` Signs in now: ${signInEmails.join(", ")}.`}
+      </p>
+      {invited && (
+        <p className="note">
+          Sent. Until a real email service is set up, it waits in the <Link href="/admin/outbox">Outbox</Link>.
+        </p>
+      )}
+      <form action={inviteHotelAction.bind(null, hotel.id)} className="inline">
+        <input
+          name="email"
+          type="email"
+          placeholder="reservations@hotel.com"
+          aria-label="The hotel's email"
+          size={32}
+          required
+        />
+        <button>Invite</button>
+      </form>
 
       {canEverConnect && <h2>{systemLabel} connection</h2>}
       {!canEverConnect ? null : connected ? (

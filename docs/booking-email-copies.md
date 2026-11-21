@@ -8,6 +8,8 @@ Built on 2026-11-19, after Flamur's go. Hotels on booking systems Creator Links 
 2. The hotel adds that address where its booking system copies booking emails to. On SiteMinder the field is "Reservation confirmation CC e-mail".
 3. A test booking with a creator's code shows up on the hotel's page.
 
+A hotel can also do this itself on its own setup pages (CRE-9): when it says its booking system is one of the systems below, copies turn on and the page shows its address, where it goes in that system, and when the first email arrived. Where each system takes the address is in `copyTo` in `src/lib/booking-system-finder/systems.ts`.
+
 Systems that can copy booking emails, from the CRE-10 comment: SiteMinder, Little Hotelier, Guestline, STAAH, RMS, HotelRunner, Cloudbeds and Beds24.
 
 ## How it works

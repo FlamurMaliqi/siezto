@@ -32,7 +32,7 @@ What the hotel sees:
 
 It uses the standard OAuth 2.0 authorization code flow (RFC 6749) with PKCE (RFC 7636):
 
-- **Once:** Vayada registers Creator Links as a partner app with a client id, a client secret, its allowed return addresses, its webhook address and a webhook signing secret.
+- **Once:** Vayada registers Creator Links as a partner app with a client id, a client secret, its allowed return addresses, its webhook address and a webhook signing secret. There are two return addresses: `<site>/admin/connect/vayada` when the admin connects a hotel, and `<site>/hotel/connect/vayada` when the hotel connects itself on its own setup pages (CRE-9).
 - **Approval:** Creator Links sends the hotel to `https://<vayada admin>/partner/oauth/authorize?response_type=code&client_id=…&redirect_uri=…&scope=promo_codes%20bookings&state=…&code_challenge=…&code_challenge_method=S256`. Only a user who runs that hotel in Vayada can approve. If the hotel has Promos switched off in the Feature Hub, the approval page offers to switch it on, because codes can't work without it.
 - **Back in Creator Links:** Vayada returns to `<redirect_uri>?code=…&state=…`. Creator Links swaps the code at `POST /partner/oauth/token` (client id and secret as HTTP Basic auth, with `grant_type=authorization_code`, `code`, `redirect_uri` and `code_verifier`). The answer:
 

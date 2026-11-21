@@ -21,6 +21,7 @@ import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { fetchEmails, markEmailChecked, turnOffEmailCopies, turnOnEmailCopies } from "@/server/email-copies";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { outboxMailer } from "@/server/email";
+import { inviteHotelEmail } from "@/server/hotel-sign-in";
 import { createHotel, getHotel, setCheckEmail, setPerkPage } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
 import { runDueToday } from "@/server/monthly-checks";
@@ -210,6 +211,21 @@ export async function setCheckEmailAction(hotelId: string, formData: FormData) {
   const db = await getDb();
   await attempt(back, () => setCheckEmail(db, hotelId, email || null));
   redirect(back);
+}
+
+// Lets the hotel's email sign in on the hotel's own pages, and sends it a
+// sign-in email. It waits in the Outbox until a real email service is set up.
+export async function inviteHotelAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, async () =>
+    inviteHotelEmail(db, outboxMailer(db), {
+      hotelId,
+      email: String(formData.get("email") ?? ""),
+      baseUrl: await publicBaseUrl(),
+    }),
+  );
+  redirect(`${back}?invited=1`);
 }
 
 // What `npm run daily` does, for a laptop: there the embedded database can't

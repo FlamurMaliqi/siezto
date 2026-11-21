@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 
 // Booking system credentials are stored encrypted with CREDENTIALS_KEY, a
 // long random text. Only the laptop database may go without one: it uses a
@@ -6,7 +6,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 function key(): Buffer {
   const secret = process.env.CREDENTIALS_KEY;
   if (!secret && (process.env.DATABASE_URL || process.env.NODE_ENV === "production")) {
-    throw new Error("Set CREDENTIALS_KEY to store booking system credentials.");
+    throw new Error("Set CREDENTIALS_KEY to store booking system credentials and hotels' sign-in codes.");
   }
   return createHash("sha256")
     .update(secret || "creator-links-laptop")
@@ -26,4 +26,10 @@ export function decrypt(stored: string): string {
   const decipher = createDecipheriv("aes-256-gcm", key(), data.subarray(0, 12));
   decipher.setAuthTag(data.subarray(12, 28));
   return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8");
+}
+
+// A hash only this server can make, for short secrets like a 6-digit code:
+// without the key, a copy of the database can't be used to try every code.
+export function keyedHash(text: string): string {
+  return createHmac("sha256", key()).update(text, "utf8").digest("base64url");
 }

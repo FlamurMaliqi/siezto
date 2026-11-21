@@ -43,6 +43,13 @@
       "when": 1795202769998,
       "tag": "0005_perk_page",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795210250308,
+      "tag": "0006_hotel_sign_in",
+      "breakpoints": true
     }
   ]
 }

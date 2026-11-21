@@ -41,3 +41,20 @@ it("asks for the password everywhere else", () => {
   expect(visit("POST", "/mia-alpina").status).toBe(401);
   expect(passes(visit("GET", "/admin/hotels", "test-pass"))).toBe(true);
 });
+
+it("lets hotels open their own pages and post their forms, but not call admin actions there", () => {
+  expect(passes(visit("GET", "/hotel"))).toBe(true);
+  expect(passes(visit("GET", "/hotel/sign-in/link/abc_DEF-123"))).toBe(true);
+  expect(passes(visit("POST", "/hotel/sign-in/send"))).toBe(true);
+  expect(passes(visit("POST", "/hotel/website/save"))).toBe(true);
+  expect(
+    proxy(new NextRequest("http://localhost/hotel/website/save", { method: "POST", headers: { "next-action": "x" } }))
+      .status,
+  ).toBe(401);
+  expect(visit("GET", "/hotels").status).not.toBe(401);
+  expect(visit("POST", "/hotels").status).toBe(401);
+  // The hotel's sign-in cookie doesn't open the admin.
+  expect(
+    proxy(new NextRequest("http://localhost/admin/hotels", { headers: { cookie: "hotel_session=anything" } })).status,
+  ).toBe(401);
+});

@@ -38,6 +38,12 @@ export type SystemSignature = {
   // Where the hotel's own page takes it, when the system's booking engine
   // runs there and reads the code from the address.
   codeOnHotelSite?: CodePlace;
+  // For systems that copy booking emails: where the hotel adds its copy
+  // address, as the hotel's setup page says it. From the first version of the
+  // sales page (docs/research/booking-system-outreach.html, 2026-11-19) and
+  // docs/booking-email-copies.md; only SiteMinder's field name comes from its
+  // own help pages. Check each with a real hotel.
+  copyTo?: string;
 };
 
 export const systemSignatures: SystemSignature[] = [
@@ -54,6 +60,7 @@ export const systemSignatures: SystemSignature[] = [
     // Little Hotelier's booking pages use the same addresses.
     label: "SiteMinder",
     connects: "email-copies",
+    copyTo: 'In SiteMinder, paste it into the field "Reservation confirmation CC e-mail".',
     later: "app",
     bookingPages: [/^(www\.)?(direct-book|book-directonline)\.com\/properties\/[^/?]+/i, /^app\.thebookingbutton\.com\/properties\/[^/?]+/i],
     marks: [/widget\.siteminder\.com\//i],
@@ -64,6 +71,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "little-hotelier",
     label: "Little Hotelier",
     connects: "email-copies",
+    copyTo: "In Little Hotelier, add it to your property details, where booking emails go.",
     bookingPages: [/^app\.littlehotelier\.com\/properties\/[^/?]+/i],
     marks: [],
     code: { param: "promotion_code" },
@@ -72,6 +80,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "cloudbeds",
     label: "Cloudbeds",
     connects: "email-copies",
+    copyTo: "In Cloudbeds, add it as a notification recipient.",
     later: "app",
     bookingPages: [/^(hotels|us\d*)\.cloudbeds\.com\/([a-z]{2}(-[a-z]{2})?\/)?reservation\/\w+/i],
     marks: [/static1\.cloudbeds\.com\/booking-engine\//i, /<cb-(immersive-experience|book-now-button|property-date-picker)\b/i],
@@ -90,6 +99,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "beds24",
     label: "Beds24",
     connects: "email-copies",
+    copyTo: "In Beds24, add it to the addresses that get booking notifications.",
     later: "app",
     bookingPages: [/^(www\.)?beds24\.com\/booking2?\.php\?/i],
     marks: [/media\.xmlcal\.com\/widget\//i, /beds24\.com\/include\/iframeresizer\//i],
@@ -173,6 +183,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "hotelrunner",
     label: "HotelRunner",
     connects: "email-copies",
+    copyTo: "In HotelRunner, add it to your contact emails, where booking emails go.",
     later: "app",
     // Websites HotelRunner hosts serve the booking page at /bv3/ on the hotel's own domain.
     bookingPages: [/^[a-z0-9-]+\.hotelrunner\.com\/bv3\b/i, /^[^/]+\/bv3\/search\b/i],
@@ -183,6 +194,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "staah",
     label: "STAAH",
     connects: "email-copies",
+    copyTo: "In STAAH, add it to the addresses that get reservation emails.",
     bookingPages: [/^(www\.)?swiftbook\.io\/inst\b/i, /^[a-z0-9-]+\.staah\.net\/(be|common-cgi)\//i],
     marks: [/settings\.swiftbook\.io\//i, /(static|homesweb)\.staah\.net\//i],
     code: { param: "promoCode", in: "query-or-hash" },
@@ -191,6 +203,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "rms",
     label: "RMS",
     connects: "email-copies",
+    copyTo: "In RMS, add it to the addresses that get booking notifications.",
     later: "app",
     bookingPages: [/^(ibe|bookings)\d*\.rmscloud\.com\/[^/?]+/i],
     marks: [],
@@ -200,6 +213,7 @@ export const systemSignatures: SystemSignature[] = [
     id: "guestline",
     label: "Guestline",
     connects: "email-copies",
+    copyTo: "In Guestline, add it to the addresses that get booking notifications.",
     bookingPages: [/^booking\.[a-z]{2}\.guestline\.app\/[^/?]+/i, /^[a-z0-9-]+\.dbm\.guestline\.net\//i],
     marks: [/gxptag\.guestline\.net\//i, /\bdata-guestline-(redirect|form)\b/i],
     code: { param: "promoCode" },
@@ -214,3 +228,8 @@ export const systemSignatures: SystemSignature[] = [
     marks: [/\b(api|identity)\.apaleo\.com\b/i, /ibe-server\.myibe\.com\/apaleo\b/i],
   },
 ];
+
+// The system with this id, or null.
+export function systemById(id: string): SystemSignature | null {
+  return systemSignatures.find((system) => system.id === id) ?? null;
+}
