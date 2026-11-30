@@ -210,7 +210,7 @@ describe("the hotel's fixes", () => {
     const seaside = await addHotel("Seaside Cottage", "seaside.example");
     const pets = (await getFactSheetPage(db, alpina.id)).facts.find((fact) => fact.topic === "pets")!;
 
-    await expect(changeFact(db, seaside.id, pets.id, "No dogs.")).rejects.toThrow("isn't on your sheet");
+    await expect(changeFact(db, seaside.id, pets.id, "No dogs.")).rejects.toThrow("isn't on the fact sheet");
     await expect(removeFact(db, seaside.id, pets.id)).rejects.toThrow(InputError);
     await expect(changeFact(db, alpina.id, "not-an-id", "No dogs.")).rejects.toThrow(InputError);
     await expect(addFact(db, alpina.id, { topic: "spa", text: "A sauna." })).rejects.toThrow("Pick what the fact is about.");

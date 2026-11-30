@@ -20,8 +20,9 @@ import { InputError, isUuid } from "./errors";
 import { getHotel } from "./hotels";
 
 // A hotel's fact sheet (CRE-22): the AI reads the hotel's own website and
-// writes down short facts; the hotel fixes what's wrong. A re-read replaces
-// the AI's facts, but never one the hotel added, changed or removed.
+// writes down short facts; the hotel, or the admin, fixes what's wrong. A
+// re-read replaces the AI's facts, but never one fixed by hand: added,
+// changed or removed. Those count as fixedByHotel, whoever fixed them.
 
 export const factRules = {
   // The website is read again after this long.
@@ -95,7 +96,7 @@ function isReading(since: Date, now: Date): boolean {
   return now.getTime() - since.getTime() < factRules.readingMinutes * 60 * 1000;
 }
 
-// --- What the hotel fixes -------------------------------------------------
+// --- What the hotel or the admin fixes --------------------------------------
 
 export async function addFact(db: Db, hotelId: string, input: { topic: string; text: string }) {
   if (!isFactTopic(input.topic)) throw new InputError("Pick what the fact is about.");
@@ -103,7 +104,7 @@ export async function addFact(db: Db, hotelId: string, input: { topic: string; t
   await db.insert(hotelFacts).values({ hotelId, topic: input.topic, text, sourceUrl: null, fixedByHotel: true, position: 1000 });
 }
 
-// The hotel's own words replace the fact. The AI's words are kept, so a
+// Words typed by hand replace the fact. The AI's words are kept, so a
 // re-read leaves the same fact out.
 export async function changeFact(db: Db, hotelId: string, factId: string, newText: string) {
   const text = factText(newText);
@@ -115,7 +116,7 @@ export async function changeFact(db: Db, hotelId: string, factId: string, newTex
     .where(eq(hotelFacts.id, fact.id));
 }
 
-// A fact the hotel typed goes. One of the AI's stays hidden, so a re-read
+// A fact typed by hand goes. One of the AI's stays hidden, so a re-read
 // doesn't bring it back.
 export async function removeFact(db: Db, hotelId: string, factId: string) {
   const fact = await findFact(db, hotelId, factId);
@@ -130,7 +131,7 @@ export async function removeFact(db: Db, hotelId: string, factId: string) {
     .where(eq(hotelFacts.id, fact.id));
 }
 
-// The hotel's town and country. Both empty lets the AI's read decide again.
+// The town and country, typed by hand. Both empty lets the AI's read decide again.
 export async function setPlace(db: Db, hotelId: string, input: { town: string; country: string }) {
   const town = input.town.trim().replace(/\s+/g, " ");
   const country = input.country.trim().replace(/\s+/g, " ");
@@ -146,7 +147,7 @@ async function findFact(db: Db, hotelId: string, factId: string) {
         .from(hotelFacts)
         .where(and(eq(hotelFacts.id, factId), eq(hotelFacts.hotelId, hotelId), eq(hotelFacts.removed, false)))
     : [];
-  if (!fact) throw new InputError("That fact isn't on your sheet any more.");
+  if (!fact) throw new InputError("That fact isn't on the fact sheet any more.");
   return fact;
 }
 

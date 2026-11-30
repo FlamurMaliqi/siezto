@@ -461,7 +461,7 @@ export const factSheets = pgTable("fact_sheets", {
   // Like Lisbon and Portugal, as the AI read them or the hotel typed them.
   town: text("town"),
   country: text("country"),
-  // The hotel typed the town and country itself, so a re-read keeps them.
+  // The town and country were typed by hand, so a re-read keeps them.
   placeFixedByHotel: boolean("place_fixed_by_hotel").notNull().default(false),
   // The website as it was last read, like https://hotel-alpina.ch/.
   website: text("website"),
@@ -478,7 +478,7 @@ export const factSheets = pgTable("fact_sheets", {
 });
 
 // The facts on a hotel's fact sheet. A re-read replaces the AI's facts, but
-// keeps the ones the hotel added, changed or removed.
+// keeps the ones the hotel or the admin added, changed or removed.
 export const hotelFacts = pgTable(
   "hotel_facts",
   {
@@ -491,12 +491,12 @@ export const hotelFacts = pgTable(
     text: text("text").notNull(),
     // The page it came from. Empty when the hotel typed it.
     sourceUrl: text("source_url"),
-    // The hotel added or changed it, so a re-read keeps it.
+    // The hotel or the admin added or changed it, so a re-read keeps it.
     fixedByHotel: boolean("fixed_by_hotel").notNull().default(false),
-    // What the AI wrote, when the hotel changed or removed one of the AI's
-    // facts, so a re-read doesn't bring the same fact back.
+    // What the AI wrote, when the hotel or the admin changed or removed one
+    // of the AI's facts, so a re-read doesn't bring the same fact back.
     aiText: text("ai_text"),
-    // The hotel removed it. It's kept only for the re-read; the bot never sees it.
+    // Removed by hand. It's kept only for the re-read; the bot never sees it.
     removed: boolean("removed").notNull().default(false),
     // The order the AI wrote them in; the hotel's own come after.
     position: integer("position").notNull().default(0),

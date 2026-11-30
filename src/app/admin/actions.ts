@@ -23,6 +23,7 @@ import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { fetchEmails, markEmailChecked, turnOffEmailCopies, turnOnEmailCopies } from "@/server/email-copies";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { outboxMailer } from "@/server/email";
+import { addFact, changeFact, removeFact, setPlace } from "@/server/hotel-facts";
 import { inviteHotelEmail } from "@/server/hotel-sign-in";
 import { createHotel, getHotel, setCheckEmail, setPerkPage, setWebsite } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
@@ -240,6 +241,40 @@ export async function readFactsAction(hotelId: string) {
   if (!hotel.website) fail(back, "Add the hotel's website first.");
   // A read that's already going on carries on.
   await readFactsLater(db, hotel.id);
+  redirect(back);
+}
+
+// The admin fixes the fact sheet the same way the hotel does on its own
+// page: a fact fixed here counts as fixed by hand, so a re-read keeps it.
+export async function addFactAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () =>
+    addFact(db, hotelId, { topic: String(formData.get("topic") ?? ""), text: String(formData.get("text") ?? "") }),
+  );
+  redirect(back);
+}
+
+export async function changeFactAction(hotelId: string, factId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => changeFact(db, hotelId, factId, String(formData.get("text") ?? "")));
+  redirect(back);
+}
+
+export async function removeFactAction(hotelId: string, factId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => removeFact(db, hotelId, factId));
+  redirect(back);
+}
+
+export async function setPlaceAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () =>
+    setPlace(db, hotelId, { town: String(formData.get("town") ?? ""), country: String(formData.get("country") ?? "") }),
+  );
   redirect(back);
 }
 

@@ -320,7 +320,7 @@ describe("the fact sheet", () => {
     const [seasidePets] = (await getFactSheetPage(db, seaside.id)).facts;
 
     const changed = await saveFacts(form("/hotel/facts/save", { do: "change", fact: seasidePets.id, text: "Dogs welcome." }, { cookie }));
-    expect(changed.headers.get("location")).toMatch(/^\/hotel\/facts\?error=That%20fact%20isn't%20on%20your%20sheet/);
+    expect(changed.headers.get("location")).toMatch(/^\/hotel\/facts\?error=That%20fact%20isn't%20on%20the%20fact%20sheet/);
     const removed = await saveFacts(form("/hotel/facts/save", { do: "remove", fact: seasidePets.id }, { cookie }));
     expect(removed.headers.get("location")).toMatch(/^\/hotel\/facts\?error=/);
     expect((await getFactSheet(db, seaside.id))?.facts).toEqual([

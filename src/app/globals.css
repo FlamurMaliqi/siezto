@@ -207,6 +207,41 @@ td.wrap {
   padding-left: 18px;
 }
 
+/* The admin's fact sheet: each fact's change form folds away. */
+.facts details summary {
+  color: var(--link);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.facts .form {
+  margin-top: 8px;
+}
+
+/* Topics and buttons stay whole; the table scrolls sideways instead. */
+.fact-sheet td.keep {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.fact-sheet td:nth-child(2) {
+  min-width: 180px;
+}
+
+textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.facts textarea,
+.form textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 /* The hotel's own pages: one narrow column, with big enough buttons and
    fields for a phone. */
 .hotel-page {

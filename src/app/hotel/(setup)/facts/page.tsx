@@ -50,7 +50,7 @@ export default async function FactsPage({
       <h2>Where you are</h2>
       <div className="card fact">
         <p>{place || "Not known yet"}</p>
-        <p className="note">{sheet.placeFixedByHotel ? "Typed by you" : place ? "From your website" : "Add it, so followers know which hotel is yours."}</p>
+        <p className="note">{sheet.placeFixedByHotel ? "Typed by hand" : place ? "From your website" : "Add it, so followers know which hotel is yours."}</p>
         <details>
           <summary>Change</summary>
           <form method="post" action="/hotel/facts/save" className="form">
@@ -153,9 +153,9 @@ function FactItem({ fact }: { fact: ListedFact }) {
       <p className="note">
         {fact.fixedByHotel ? (
           fact.changed ? (
-            "Changed by you"
+            "Changed by hand"
           ) : (
-            "Added by you"
+            "Added by hand"
           )
         ) : fact.sourceUrl ? (
           <>
