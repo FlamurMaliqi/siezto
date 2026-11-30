@@ -153,6 +153,12 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
       }
     },
 
+    async followerName(token, followerId) {
+      if (!/^\d+$/.test(followerId)) return null;
+      const body = await call(graph(`${graphVersion}/${followerId}`, { fields: "username", access_token: token }));
+      return typeof body.username === "string" ? body.username : null;
+    },
+
     async send(token, to, text) {
       if (Buffer.byteLength(text, "utf8") > 1000) throw new InstagramError("The message is longer than Instagram takes.");
       const recipient = "commentId" in to ? { comment_id: to.commentId } : { id: to.userId };

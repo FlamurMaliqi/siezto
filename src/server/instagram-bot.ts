@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gt, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { codes, instagramConversations, instagramMessages, instagramPosts, links } from "@/db/schema";
+import { codes, instagramConversations, instagramMessages, instagramPosts } from "@/db/schema";
 import {
   answerMaxLength,
   type Assistant,
@@ -223,6 +223,11 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
     if (!account.assistantOn) return await leave("The assistant was off.");
     if (!deps.assistant) return await leave("The assistant can't answer yet: the AI isn't set up on Creator Links.");
     const followerId = message.followerId ?? "";
+    if (message.kind !== "comment" && !message.followerName && followerId) {
+      // Messages don't say who sent them; the creator's list should.
+      const followerName = await deps.instagram.followerName(accountToken(account), followerId).catch(() => null);
+      if (followerName) await db.update(instagramMessages).set({ followerName }).where(eq(instagramMessages.id, messageId));
+    }
     const [conversation] = await db
       .select()
       .from(instagramConversations)

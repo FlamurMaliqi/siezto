@@ -244,7 +244,7 @@ describe("working out the hotel", () => {
     await settle();
     const [share, question] = await messages();
     expect(share).toMatchObject({ kind: "share", outcome: "noted", postId: azulPost });
-    expect(question).toMatchObject({ kind: "message", outcome: "answered", hotelId: azulId });
+    expect(question).toMatchObject({ kind: "message", outcome: "answered", hotelId: azulId, followerName: "maria.lx" });
     expect(sentTo(maria)).toHaveLength(1);
   });
 

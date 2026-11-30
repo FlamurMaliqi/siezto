@@ -40,6 +40,8 @@ export type Instagram = {
   recentPosts(token: string): Promise<InstagramPost[]>;
   // One of the creator's posts, or null if it isn't theirs or is gone.
   post(token: string, id: string): Promise<InstagramPost | null>;
+  // A follower's @name, which Instagram gives once they messaged the account.
+  followerName(token: string, followerId: string): Promise<string | null>;
   // Sends a message, or the private reply to a comment, and answers its id.
   send(token: string, to: Recipient, text: string): Promise<string>;
   // A story's or post's picture for the AI, or null when it isn't one.

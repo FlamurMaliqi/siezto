@@ -321,6 +321,12 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     }
     const post = state.posts.find((p) => p.id === path);
     if (method === "GET" && post) return Response.json(mediaJson(post));
+    // A follower's profile, only once they messaged the account.
+    const who = state.followers.find((f) => f.id === path);
+    if (method === "GET" && who && chat(who.id).some((line) => line.from === "follower")) {
+      return Response.json({ id: who.id, username: who.username });
+    }
+    if (who) return graphError("User consent is required to access user profile.", 230);
     return graphError("Unsupported get request. Object does not exist or cannot be loaded.", 100, 33);
   }
 
