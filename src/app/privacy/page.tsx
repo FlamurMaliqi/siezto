@@ -19,11 +19,8 @@ export default async function PrivacyPage({
   const { deletion } = await searchParams;
   const request = typeof deletion === "string" && deletion ? await getDeletion(await getDb(), deletion) : null;
   const contact = process.env.PRIVACY_CONTACT_EMAIL;
-  const writeToUs = contact ? (
-    <a href={`mailto:${contact}`}>{contact}</a>
-  ) : (
-    "the address in the email that invited you"
-  );
+  // PRIVACY_CONTACT_EMAIL must be set before Meta or anyone relies on this page.
+  const writeToUs = contact ? <a href={`mailto:${contact}`}>{contact}</a> : "our contact address (still to be added)";
 
   return (
     <main className="creator-page privacy">
