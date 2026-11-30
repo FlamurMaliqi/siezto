@@ -8,9 +8,10 @@ import { type NextRequest, NextResponse } from "next/server";
 // Its marks post to a route of their own, never as a server action, so an
 // admin action can't be called through it. The hotel's own pages (/hotel/...)
 // check the hotel's sign-in themselves, and their forms post to routes of
-// their own in the same way. Everything else, including every other form
-// post, needs the admin password. Without ADMIN_PASSWORD the admin is
-// open under `npm run dev` and closed everywhere else.
+// their own in the same way; so do the creators' own pages (/creator/...).
+// Everything else, including every other form post, needs the admin
+// password. Without ADMIN_PASSWORD the admin is open under `npm run dev` and
+// closed everywhere else.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isRead = request.method === "GET" || request.method === "HEAD";
@@ -21,10 +22,10 @@ export function proxy(request: NextRequest) {
     (request.method === "POST" &&
       /^\/check\/[A-Za-z0-9_-]+\/mark$/.test(pathname) &&
       !request.headers.has("next-action"));
-  const isHotelPage =
-    /^\/hotel(?:\/|$)/.test(pathname) &&
+  const isOwnPage =
+    /^\/(?:hotel|creator)(?:\/|$)/.test(pathname) &&
     (isRead || (request.method === "POST" && !request.headers.has("next-action")));
-  if (isLinkOrHome || isWebhook || isHotelCheck || isHotelPage) return NextResponse.next();
+  if (isLinkOrHome || isWebhook || isHotelCheck || isOwnPage) return NextResponse.next();
 
   const password = process.env.ADMIN_PASSWORD;
   if (!password) {

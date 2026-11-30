@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -412,35 +413,42 @@ export const hotelEmails = pgTable("hotel_emails", {
 });
 
 // Each sign-in email: a link and a 6-digit code, both kept only as hashes.
-// Either one signs in once, for a short while.
-export const signInRequests = pgTable(
-  "sign_in_requests",
-  {
-    id: uuid("id").primaryKey(),
-    email: text("email")
-      .notNull()
-      .references(() => hotelEmails.email),
-    linkHash: text("link_hash").notNull().unique(),
-    codeHash: text("code_hash").notNull(),
-    // How often a code was typed for it, right or wrong.
-    codeTries: integer("code_tries").notNull().default(0),
-    createdAt: createdAt(),
-    // When it signed someone in, or a newer email replaced it.
-    usedAt: timestamp("used_at", { withTimezone: true }),
-  },
-  (t) => [index("sign_in_requests_email_created").on(t.email, t.createdAt)],
-);
+// Either one signs in once, for a short while. Hotels and creators sign in
+// the same way (src/server/sign-in.ts), each with tables of their own.
+function signInRequestsTable(name: string, signsIn: () => AnyPgColumn) {
+  return pgTable(
+    name,
+    {
+      id: uuid("id").primaryKey(),
+      email: text("email").notNull().references(signsIn),
+      linkHash: text("link_hash").notNull().unique(),
+      codeHash: text("code_hash").notNull(),
+      // How often a code was typed for it, right or wrong.
+      codeTries: integer("code_tries").notNull().default(0),
+      createdAt: createdAt(),
+      // When it signed someone in, or a newer email replaced it.
+      usedAt: timestamp("used_at", { withTimezone: true }),
+    },
+    (t) => [index(`${name}_email_created`).on(t.email, t.createdAt)],
+  );
+}
 
-// The devices a hotel is signed in on. The device keeps the token in a
+// The devices someone is signed in on. The device keeps the token in a
 // cookie; only its hash is kept here.
-export const hotelSessions = pgTable("hotel_sessions", {
-  tokenHash: text("token_hash").primaryKey(),
-  email: text("email")
-    .notNull()
-    .references(() => hotelEmails.email),
-  createdAt: createdAt(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-});
+function sessionsTable(name: string, signsIn: () => AnyPgColumn) {
+  return pgTable(name, {
+    tokenHash: text("token_hash").primaryKey(),
+    email: text("email").notNull().references(signsIn),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  });
+}
+
+export type SignInRequestsTable = ReturnType<typeof signInRequestsTable>;
+export type SessionsTable = ReturnType<typeof sessionsTable>;
+
+export const signInRequests = signInRequestsTable("sign_in_requests", () => hotelEmails.email);
+export const hotelSessions = sessionsTable("hotel_sessions", () => hotelEmails.email);
 
 // How far each mailbox's emails have been fetched. The next fetch starts
 // there, in case the webhook missed some.
@@ -448,3 +456,16 @@ export const emailFetches = pgTable("email_fetches", {
   mailbox: text("mailbox").primaryKey(),
   fetchedUpTo: timestamp("fetched_up_to", { withTimezone: true }).notNull(),
 });
+
+// The email addresses that sign in for a creator, lowercase. The admin adds
+// one by inviting it. Each address signs in for one creator.
+export const creatorEmails = pgTable("creator_emails", {
+  email: text("email").primaryKey(),
+  creatorId: uuid("creator_id")
+    .notNull()
+    .references(() => creators.id),
+  createdAt: createdAt(),
+});
+
+export const creatorSignInRequests = signInRequestsTable("creator_sign_in_requests", () => creatorEmails.email);
+export const creatorSessions = sessionsTable("creator_sessions", () => creatorEmails.email);

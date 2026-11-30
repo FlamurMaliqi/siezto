@@ -50,6 +50,13 @@
       "when": 1795210250308,
       "tag": "0006_hotel_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796074054414,
+      "tag": "0007_creators_and_instagram",
+      "breakpoints": true
     }
   ]
 }

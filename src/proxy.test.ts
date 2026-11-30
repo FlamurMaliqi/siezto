@@ -58,3 +58,16 @@ it("lets hotels open their own pages and post their forms, but not call admin ac
     proxy(new NextRequest("http://localhost/admin/hotels", { headers: { cookie: "hotel_session=anything" } })).status,
   ).toBe(401);
 });
+
+it("lets creators open their own pages and post their forms, but not call admin actions there", () => {
+  expect(passes(visit("GET", "/creator"))).toBe(true);
+  expect(passes(visit("GET", "/creator/sign-in/link/abc_DEF-123"))).toBe(true);
+  expect(passes(visit("POST", "/creator/sign-in/send"))).toBe(true);
+  expect(
+    proxy(new NextRequest("http://localhost/creator/sign-in/send", { method: "POST", headers: { "next-action": "x" } }))
+      .status,
+  ).toBe(401);
+  expect(
+    proxy(new NextRequest("http://localhost/admin/creators", { headers: { cookie: "creator_session=anything" } })).status,
+  ).toBe(401);
+});

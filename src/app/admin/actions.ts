@@ -17,6 +17,7 @@ import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug
 import { billMonth, markInvoicePaid, markPayoutPaid } from "@/server/billing";
 import { addBooking, setBookingStatus } from "@/server/bookings";
 import { catchUp, connectWithKey, disconnectHotel, sendCodes, startConnecting } from "@/server/connections";
+import { inviteCreatorEmail } from "@/server/creator-sign-in";
 import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { fetchEmails, markEmailChecked, turnOffEmailCopies, turnOnEmailCopies } from "@/server/email-copies";
 import { InputError, isUniqueViolation } from "@/server/errors";
@@ -221,6 +222,21 @@ export async function inviteHotelAction(hotelId: string, formData: FormData) {
   await attempt(back, async () =>
     inviteHotelEmail(db, outboxMailer(db), {
       hotelId,
+      email: String(formData.get("email") ?? ""),
+      baseUrl: await publicBaseUrl(),
+    }),
+  );
+  redirect(`${back}?invited=1`);
+}
+
+// Lets the creator's email sign in on the creator's own pages, and sends it
+// a sign-in email. It waits in the Outbox until a real email service is set up.
+export async function inviteCreatorAction(creatorId: string, formData: FormData) {
+  const back = "/admin/creators";
+  const db = await getDb();
+  await attempt(back, async () =>
+    inviteCreatorEmail(db, outboxMailer(db), {
+      creatorId,
       email: String(formData.get("email") ?? ""),
       baseUrl: await publicBaseUrl(),
     }),

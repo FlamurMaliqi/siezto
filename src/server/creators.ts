@@ -1,6 +1,6 @@
-import { asc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { creators } from "@/db/schema";
+import { codes, creators, hotels, links } from "@/db/schema";
 import { InputError, isUuid } from "./errors";
 import { encrypt } from "./secrets";
 
@@ -39,4 +39,29 @@ export async function listCreators(db: Db) {
     })
     .from(creators)
     .orderBy(asc(creators.name));
+}
+
+// The creator's own page: each hotel they have a link at, with its current
+// code, the clicks, and the bookings made with any of its codes that weren't
+// cancelled or a no-show.
+export async function listCreatorLinks(db: Db, creatorId: string) {
+  if (!isUuid(creatorId)) return [];
+  return db
+    .select({
+      linkId: links.id,
+      hotelId: hotels.id,
+      hotelName: hotels.name,
+      slug: links.slug,
+      clicks: links.clicks,
+      code: codes.code,
+      discountPercent: hotels.discountPercent,
+      perk: hotels.perk,
+      // Plain SQL for the same reason as in listHotels.
+      bookingCount: sql<number>`(select count(*) from bookings b join codes c on c.id = b.code_id where c.link_id = links.id and b.status not in ('cancelled', 'no_show'))`.mapWith(Number),
+    })
+    .from(links)
+    .innerJoin(hotels, eq(hotels.id, links.hotelId))
+    .leftJoin(codes, and(eq(codes.linkId, links.id), isNull(codes.retiredAt)))
+    .where(eq(links.creatorId, creatorId))
+    .orderBy(asc(hotels.name));
 }
