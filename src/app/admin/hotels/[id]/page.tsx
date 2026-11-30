@@ -375,9 +375,9 @@ export default async function HotelPage({
           defaultValue={hotel.website ?? ""}
           placeholder="hotel-alpina.ch"
           aria-label="The hotel's website"
-          size={32}
+          size={28}
         />
-        <button>Save website</button>
+        <button>Save</button>
       </form>
       <p className="note">
         {factSheet.reading

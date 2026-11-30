@@ -33,7 +33,7 @@ export default async function FactsPage({
       </p>
       <h1>Your hotel&apos;s facts</h1>
       <p>
-        Followers ask creators things like &ldquo;Is breakfast included?&rdquo; or &ldquo;Can I bring my dog?&rdquo;. We
+        Followers ask creators things like &ldquo;Is breakfast included?&rdquo; or &ldquo;Can I bring my dog?&rdquo; We
         read your website and note short facts to answer from. Check them, and fix anything that&apos;s wrong.
       </p>
       <ErrorNote message={error} />
