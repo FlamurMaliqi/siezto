@@ -40,6 +40,14 @@ export async function setCheckEmail(db: Db, hotelId: string, email: string | nul
   await db.update(hotels).set({ checkEmail: email }).where(eq(hotels.id, hotelId));
 }
 
+// The hotel's own website, as the admin typed it. Null removes it.
+export async function setWebsite(db: Db, hotelId: string, website: string | null) {
+  const updated = isUuid(hotelId)
+    ? await db.update(hotels).set({ website }).where(eq(hotels.id, hotelId)).returning({ id: hotels.id })
+    : [];
+  if (updated.length === 0) throw new InputError("That hotel doesn't exist.");
+}
+
 // Turns the perk page on or off, and sets what else guests get.
 export async function setPerkPage(db: Db, hotelId: string, input: { perkPage: boolean; perk: string | null }) {
   const updated = isUuid(hotelId)
