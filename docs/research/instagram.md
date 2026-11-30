@@ -11,6 +11,22 @@ Checked on 2026-11-30 for CRE-22, from Meta's own pages only. The sources are at
 - **Testing:** apps start with Standard Access, which only works for people who have a role on the app [41]. Serving other creators needs Advanced Access, App Review and Business Verification [1][40]. Webhooks only arrive when the app is published ("Live") [13][18], and publishing needs a verified business [36]. So the plan's "2–3 test creators without review" [55] may not get any webhooks before Business Verification. This needs checking first.
 - **The current API version is v27.0**, out since 2026-11-04 [9].
 
+## What Creator Links built, and where it differs from the plan
+
+Built on 2026-11-30 against a pretend Instagram that follows this file (`src/dev/fake-instagram.ts`). Everything about Meta's API is in `src/lib/instagram/api.ts`.
+
+- **Instagram Login, not Unified Login.** The plan and the task describe Instagram Login, so that's what's built. If Flamur's Meta app can't use it (most likely for a new app [10]), a Unified Login version of `api.ts` replaces it behind the same interface: the sign-in link, the code swap, how the account is found, and the host change. The webhooks, the bot and the pages stay as they are.
+- **Which secret signs.** Webhooks and Meta's callbacks are checked against the Instagram app secret and, if set, Meta's app secret (`META_APP_SECRET`), since the docs don't say which one signs.
+- **Which id Meta's callbacks name.** Both ids are kept at sign-in, and the deauthorize and data-deletion callbacks match either. The deauthorize callback's body isn't documented; it's read like the data-deletion one, with a `signed_request`.
+- **Shapes the docs disagree on** are all taken: a body that's an object or an array, comments with or without `changes`, the comment's id as `id` or `comment_id`, times in seconds or milliseconds, and shared posts as `ig_post`, `share`, `ig_reel` or `reel`.
+- **Telling the assistant's messages from the creator's.** Every message the account sends comes back as an echo. An echo counts as the assistant's when its id is one the send call answered, or when it carries the "Automatic answer from …" label; any other echo means the creator answered themselves, and the assistant stays out of that chat.
+- **Who sent a message.** Messages carry only the follower's id, so the assistant asks for their @name once they've written [28]. Comments carry it already.
+- **Captions may lose the @** [30], so the AI also looks for the hotel's name without it. If `caption` doesn't work with Instagram Login at all [30], a comment's post can't be placed by its text; the creator then sets the hotel on their page, and the assistant asks the follower.
+- **1000 bytes.** The AI writes at most 600 characters; with the link and the label, anything over Instagram's 1000 bytes isn't sent and goes on the creator's list.
+- **Deleted messages.** When a webhook says a follower deleted a message, its text is deleted too [46].
+- **The label is in English** ("Automatic answer from Sara's assistant"), as the plan wrote it. The question "Do you mean …?" is in the follower's language for English, German, Portuguese, Spanish, French and Italian, and in English otherwise.
+- **A real test needs, besides the Meta app:** webhooks may only arrive once the app is Live, which needs Business Verification [13][36], and in Standard Access the followers who write may need a role on the app too [46][52]. The first test should check both with Flamur's own accounts before inviting creators.
+
 ## Unified Login or Instagram Login
 
 - **There are three setups.** Unified Login is for new integrations. Instagram Login is for existing Instagram Login integrations. Facebook Login is for accounts linked to a Facebook Page [1].
