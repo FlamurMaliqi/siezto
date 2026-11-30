@@ -11,7 +11,9 @@ import {
   connectorFor,
   connectsWithKey,
 } from "@/lib/booking-systems";
+import { websiteUrl } from "@/lib/careful-web";
 import { MailboxError, mailboxFromEnv, readerFromEnv } from "@/lib/email-copies";
+import { factReaderFromEnv } from "@/lib/hotel-facts";
 import { parseAmountToCents, parsePercentToBps } from "@/lib/money";
 import { normalizeCode, normalizeHandle, normalizeSlug, suggestCode, suggestSlug } from "@/lib/naming";
 import { billMonth, markInvoicePaid, markPayoutPaid } from "@/server/billing";
@@ -22,11 +24,13 @@ import { createCreator, getCreator, setPayoutDetails } from "@/server/creators";
 import { fetchEmails, markEmailChecked, turnOffEmailCopies, turnOnEmailCopies } from "@/server/email-copies";
 import { InputError, isUniqueViolation } from "@/server/errors";
 import { outboxMailer } from "@/server/email";
+import { addFact, changeFact, removeFact, setPlace } from "@/server/hotel-facts";
 import { inviteHotelEmail } from "@/server/hotel-sign-in";
-import { createHotel, getHotel, setCheckEmail, setPerkPage } from "@/server/hotels";
+import { createHotel, getHotel, setCheckEmail, setPerkPage, setWebsite } from "@/server/hotels";
 import { addCreatorToHotel, replaceCode } from "@/server/links";
 import { runDueToday } from "@/server/monthly-checks";
 import { connectReturnUrl, hotelWebhookUrl, publicBaseUrl } from "@/server/public-url";
+import { readFactsLater, readNewWebsiteLater } from "@/server/read-facts-later";
 
 // The admin's forms post here. A mistake sends the person back to the form's
 // page with the message in ?error=, which the page shows above its forms.
@@ -211,6 +215,67 @@ export async function setCheckEmailAction(hotelId: string, formData: FormData) {
   if (email !== "" && !z.email().safeParse(email).success) fail(back, "Check the email address.");
   const db = await getDb();
   await attempt(back, () => setCheckEmail(db, hotelId, email || null));
+  redirect(back);
+}
+
+// The hotel's own website. Once it's saved, the AI reads it for the fact
+// sheet in the background (CRE-22). An empty field removes it.
+export async function setWebsiteAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const typed = String(formData.get("website") ?? "").trim();
+  const website = typed ? websiteUrl(typed) : null;
+  if (typed && !website) fail(back, "Enter the hotel's website, like hotel-alpina.ch.");
+  const db = await getDb();
+  const before = (await getHotel(db, hotelId))?.website ?? null;
+  await attempt(back, () => setWebsite(db, hotelId, website?.href ?? null));
+  await readNewWebsiteLater(db, hotelId, before);
+  redirect(back);
+}
+
+// Reads the hotel's website again for its fact sheet, in the background.
+export async function readFactsAction(hotelId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  if (!factReaderFromEnv()) fail(back, "Set ANTHROPIC_API_KEY, so the AI reads hotel websites.");
+  const db = await getDb();
+  const hotel = await getHotel(db, hotelId);
+  if (!hotel) fail("/admin/hotels", "That hotel doesn't exist.");
+  if (!hotel.website) fail(back, "Add the hotel's website first.");
+  // A read that's already going on carries on.
+  await readFactsLater(db, hotel.id);
+  redirect(back);
+}
+
+// The admin fixes the fact sheet the same way the hotel does on its own
+// page: a fact fixed here counts as fixed by hand, so a re-read keeps it.
+export async function addFactAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () =>
+    addFact(db, hotelId, { topic: String(formData.get("topic") ?? ""), text: String(formData.get("text") ?? "") }),
+  );
+  redirect(back);
+}
+
+export async function changeFactAction(hotelId: string, factId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => changeFact(db, hotelId, factId, String(formData.get("text") ?? "")));
+  redirect(back);
+}
+
+export async function removeFactAction(hotelId: string, factId: string) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () => removeFact(db, hotelId, factId));
+  redirect(back);
+}
+
+export async function setPlaceAction(hotelId: string, formData: FormData) {
+  const back = `/admin/hotels/${hotelId}`;
+  const db = await getDb();
+  await attempt(back, () =>
+    setPlace(db, hotelId, { town: String(formData.get("town") ?? ""), country: String(formData.get("country") ?? "") }),
+  );
   redirect(back);
 }
 

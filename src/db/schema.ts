@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { BookingSystem } from "@/lib/booking-systems";
 import type { EmailReading } from "@/lib/email-copies/reader";
+import type { FactTopic } from "@/lib/hotel-facts/fact-sheet";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -459,6 +460,67 @@ export const emailFetches = pgTable("email_fetches", {
   mailbox: text("mailbox").primaryKey(),
   fetchedUpTo: timestamp("fetched_up_to", { withTimezone: true }).notNull(),
 });
+
+// A hotel's fact sheet (CRE-22): what the AI read on the hotel's own website,
+// for creators' assistant to answer followers' questions from. The AI reads
+// the website again about once a month; the hotel fixes what's wrong on its
+// own page. One per hotel; its facts are in hotel_facts.
+export const factSheets = pgTable("fact_sheets", {
+  hotelId: uuid("hotel_id")
+    .primaryKey()
+    .references(() => hotels.id),
+  // Like Lisbon and Portugal, as the AI read them or the hotel typed them.
+  town: text("town"),
+  country: text("country"),
+  // The town and country were typed by hand, so a re-read keeps them.
+  placeFixedByHotel: boolean("place_fixed_by_hotel").notNull().default(false),
+  // The website as it was last read, like https://hotel-alpina.ch/.
+  website: text("website"),
+  // When the AI last read the website, and when it last tried, whether or
+  // not that worked.
+  readAt: timestamp("read_at", { withTimezone: true }),
+  triedAt: timestamp("tried_at", { withTimezone: true }),
+  // Why the last try didn't work, safe to show the hotel. Empty when it did.
+  problem: text("problem"),
+  // A read has been going on since then. One takes a minute or two at most,
+  // so after 10 minutes it has stopped and the website can be read again.
+  readingSince: timestamp("reading_since", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+// The facts on a hotel's fact sheet. A re-read replaces the AI's facts, but
+// keeps the ones the hotel or the admin added, changed or removed.
+export const hotelFacts = pgTable(
+  "hotel_facts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hotelId: uuid("hotel_id")
+      .notNull()
+      .references(() => hotels.id),
+    topic: text("topic").$type<FactTopic>().notNull(),
+    // One or two short sentences, in English.
+    text: text("text").notNull(),
+    // The page it came from. Empty when the hotel typed it.
+    sourceUrl: text("source_url"),
+    // The hotel or the admin added or changed it, so a re-read keeps it.
+    fixedByHotel: boolean("fixed_by_hotel").notNull().default(false),
+    // What the AI wrote, when the hotel or the admin changed or removed one
+    // of the AI's facts, so a re-read doesn't bring the same fact back.
+    aiText: text("ai_text"),
+    // Removed by hand. It's kept only for the re-read; the bot never sees it.
+    removed: boolean("removed").notNull().default(false),
+    // The order the AI wrote them in; the hotel's own come after.
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("hotel_facts_hotel").on(t.hotelId),
+    check(
+      "hotel_facts_topic_known",
+      sql`${t.topic} in ('location', 'getting_there', 'rooms', 'breakfast', 'pets', 'kids', 'parking', 'pool_spa', 'check_in_out', 'prices', 'other')`,
+    ),
+  ],
+);
 
 // The email addresses that sign in for a creator, lowercase. The admin adds
 // one by inviting it. Each address signs in for one creator.

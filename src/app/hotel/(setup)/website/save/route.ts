@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { InputError } from "@/server/errors";
 import { saveBookingSystem } from "@/server/hotel-setup";
+import { readNewWebsiteLater } from "@/server/read-facts-later";
 import { fromThisSite, hotelFromRequest, readForm, refused, seeOther } from "../../../session";
 
 // Saves the hotel's website and booking system: "none" is one that isn't on
@@ -24,5 +25,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof InputError) return seeOther("/hotel/website", error.message);
     throw error;
   }
+  // The fact sheet is read from the website in the background (CRE-22).
+  await readNewWebsiteLater(signedIn.db, signedIn.hotel.id, signedIn.hotel.website);
   return seeOther("/hotel/bookings");
 }

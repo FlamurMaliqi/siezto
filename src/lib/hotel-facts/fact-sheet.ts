@@ -1,5 +1,6 @@
-// STAND-IN until the FACTS workspace's fact sheet is merged: the types are
-// copied from the shared contract, and FACTS' file replaces this one.
+// A hotel's fact sheet (CRE-22): short facts from the hotel's own website,
+// for creators' assistant to answer followers' questions from. This is the
+// shape the bot relies on; keep it as agreed in the shared contract.
 
 export const factTopics = [
   "location", // area, address, what's nearby

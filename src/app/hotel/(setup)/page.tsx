@@ -49,6 +49,18 @@ export default async function SetupPage({
           {hotel.website ? "Continue" : "Start"}
         </Link>
       )}
+
+      {/* Not a setup step: an extra page the hotel can look at any time (CRE-22). */}
+      <h2>Optional</h2>
+      <div className="card">
+        <p>
+          <Link href="/hotel/facts">Your hotel&apos;s facts</Link>
+        </p>
+        <p className="note">
+          Followers ask creators about breakfast, pets or parking. We answer from facts we read on your website: check
+          that they&apos;re right.
+        </p>
+      </div>
     </main>
   );
 }

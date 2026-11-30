@@ -207,6 +207,41 @@ td.wrap {
   padding-left: 18px;
 }
 
+/* The admin's fact sheet: each fact's change form folds away. */
+.facts details summary {
+  color: var(--link);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.facts .form {
+  margin-top: 8px;
+}
+
+/* Topics and buttons stay whole; the table scrolls sideways instead. */
+.fact-sheet td.keep {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.fact-sheet td:nth-child(2) {
+  min-width: 180px;
+}
+
+textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.facts textarea,
+.form textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 /* The hotels' and creators' own pages: one narrow column, with big enough
    buttons and fields for a phone. */
 :is(.hotel-page, .creator-page) {
@@ -368,6 +403,69 @@ td.wrap {
   margin-bottom: 6px;
 }
 
+/* The hotel's fact sheet: one card per fact, with its change form folded
+   away until the hotel opens it. */
+:is(.hotel-page, .creator-page) textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.hotel-page .card p {
+  margin: 0 0 4px;
+}
+
+.hotel-page .card .note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fact-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.card.fact {
+  padding: 12px 14px;
+}
+
+.card.fact details {
+  margin-top: 4px;
+}
+
+.card.fact summary {
+  padding: 8px 0;
+  color: var(--link);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.card.fact .form {
+  margin: 4px 0 0;
+}
+
+.status {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.status p {
+  margin: 0 0 8px;
+}
+
+.status form:only-child,
+.status p:last-child {
+  margin-bottom: 0;
+}
+
 /* The creator's pages. */
 .creator-nav {
   display: flex;
@@ -455,13 +553,4 @@ td.wrap {
 .post .caption {
   margin: 0 0 8px;
   overflow-wrap: anywhere;
-}
-
-.creator-page textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  font: inherit;
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }

@@ -54,8 +54,15 @@
     {
       "idx": 7,
       "version": "7",
-      "when": 1796075196648,
-      "tag": "0007_creators_and_instagram",
+      "when": 1796074341760,
+      "tag": "0007_hotel_fact_sheet",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796075944372,
+      "tag": "0008_creators_and_instagram",
       "breakpoints": true
     }
   ]

@@ -24,9 +24,13 @@ export const sessionCookieOptions = () => cookieOptions("/creator", signInRules.
 export const signInEmailCookieOptions = () => cookieOptions("/creator/sign-in", signInRules.validMinutes * 60);
 
 // The signed-in creator, for a page. Null when the device isn't signed in.
+// The cookie is read before the database is opened, like the hotels': during
+// `next build` that makes the page dynamic before anything opens the
+// embedded database, which several build workers can't open at once.
 export const currentCreator = cache(async () => {
+  const token = (await cookies()).get(sessionCookie)?.value;
   const db = await getDb();
-  const session = await signedInCreator(db, (await cookies()).get(sessionCookie)?.value);
+  const session = await signedInCreator(db, token);
   const creator = session && (await getCreator(db, session.creatorId));
   return session && creator ? { db, creator, email: session.email } : null;
 });

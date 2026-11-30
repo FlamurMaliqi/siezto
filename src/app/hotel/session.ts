@@ -23,9 +23,13 @@ export const sessionCookieOptions = () => cookieOptions("/hotel", signInRules.se
 export const signInEmailCookieOptions = () => cookieOptions("/hotel/sign-in", signInRules.validMinutes * 60);
 
 // The signed-in hotel, for a page. Null when the device isn't signed in.
+// The cookie is read before the database is opened: during `next build` that
+// makes the page dynamic before anything opens the embedded database, which
+// several build workers can't open at the same time.
 export const currentHotel = cache(async () => {
+  const token = (await cookies()).get(sessionCookie)?.value;
   const db = await getDb();
-  const session = await signedInHotel(db, (await cookies()).get(sessionCookie)?.value);
+  const session = await signedInHotel(db, token);
   const hotel = session && (await getHotel(db, session.hotelId));
   return session && hotel ? { db, hotel, email: session.email } : null;
 });

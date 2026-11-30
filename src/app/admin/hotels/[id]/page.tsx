@@ -6,11 +6,13 @@ import { type BookingStatus, bookingStatuses, type CheckMark } from "@/db/schema
 import { bookingSystems, connectorFor, connects, connectsWithKey, makesCodes } from "@/lib/booking-systems";
 import { approvalDate, checkOutReported, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { mailboxFromEnv, readerFromEnv } from "@/lib/email-copies";
+import { factReaderFromEnv, factTextLimit, factTopics, placeLimit, topicLabels } from "@/lib/hotel-facts";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
 import { listCreators } from "@/server/creators";
 import { getEmailCopies, latestEmailPerBooking, listEmailsForHotel, listEmailsToCheck } from "@/server/email-copies";
+import { getFactSheetPage } from "@/server/hotel-facts";
 import { listHotelEmails } from "@/server/hotel-sign-in";
 import { systemLabel as engineLabel } from "@/server/hotel-setup";
 import { getHotel } from "@/server/hotels";
@@ -19,18 +21,24 @@ import { publicBaseUrl } from "@/server/public-url";
 import {
   addBookingAction,
   addCreatorToHotelAction,
+  addFactAction,
   catchUpAction,
+  changeFactAction,
   connectAction,
   connectWithKeyAction,
   disconnectAction,
   fetchEmailsAction,
   inviteHotelAction,
   markEmailCheckedAction,
+  readFactsAction,
+  removeFactAction,
   replaceCodeAction,
   sendCodesAction,
   setBookingStatusAction,
   setCheckEmailAction,
   setPerkPageAction,
+  setPlaceAction,
+  setWebsiteAction,
   turnOffEmailCopiesAction,
   turnOnEmailCopiesAction,
 } from "../../actions";
@@ -102,6 +110,7 @@ export default async function HotelPage({
     emailsToCheck,
     emailOfBooking,
     signInEmails,
+    factSheet,
   ] = await Promise.all([
       listLinksForHotel(db, hotel.id),
       listCodesForHotel(db, hotel.id),
@@ -114,6 +123,7 @@ export default async function HotelPage({
       listEmailsToCheck(db, hotel.id),
       latestEmailPerBooking(db, hotel.id),
       listHotelEmails(db, hotel.id),
+      getFactSheetPage(db, hotel.id),
     ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
   const system = bookingSystems[hotel.bookingSystem];
@@ -130,6 +140,7 @@ export default async function HotelPage({
   const mailbox = mailboxFromEnv();
   const copiesOn = copies !== null && copies.turnedOffAt === null;
   const emailLink = (emailId: string) => `/admin/hotels/${hotel.id}/emails/${emailId}`;
+  const factReader = factReaderFromEnv();
 
   return (
     <main>
@@ -353,6 +364,137 @@ export default async function HotelPage({
           <input name="perk" maxLength={60} defaultValue={hotel.perk ?? ""} placeholder="Like Free breakfast" />
         </label>
         <button>Save</button>
+      </form>
+
+      <h2>Fact sheet</h2>
+      <p className="note">
+        The AI reads the hotel&apos;s website and notes short facts, for creators&apos; assistant to answer followers
+        from. The hotel checks and fixes them on its own page, <code>{`${baseUrl}/hotel/facts`}</code>, and you can
+        fix them here. A re-read keeps every fact fixed by hand. <code>npm run daily</code> reads each website again
+        after 30 days.
+      </p>
+      {!factReader && <p className="note">Set ANTHROPIC_API_KEY, so the AI reads hotel websites.</p>}
+      <form action={setWebsiteAction.bind(null, hotel.id)} className="inline">
+        <input
+          name="website"
+          defaultValue={hotel.website ?? ""}
+          placeholder="hotel-alpina.ch"
+          aria-label="The hotel's website"
+          size={28}
+        />
+        <button>Save</button>
+      </form>
+      <p className="note">
+        {factSheet.reading
+          ? "Reading the website now. Reload in a minute."
+          : factSheet.readAt
+            ? `Read from ${factSheet.website ?? hotel.website} on ${formatTime(factSheet.readAt)}.`
+            : "Not read yet."}
+      </p>
+      {factSheet.problem && (
+        <p className="error">
+          {factSheet.readAt ? "The last read didn't work" : "The website couldn't be read"}
+          {factSheet.triedAt && ` (${formatTime(factSheet.triedAt)})`}: {factSheet.problem}
+        </p>
+      )}
+      {hotel.website && factReader && !factSheet.reading && (
+        <form action={readFactsAction.bind(null, hotel.id)}>
+          <button>Read the website again</button>
+        </form>
+      )}
+      <h3>Town and country</h3>
+      <form action={setPlaceAction.bind(null, hotel.id)} className="inline">
+        <input name="town" defaultValue={factSheet.town ?? ""} placeholder="Town" aria-label="Town" maxLength={placeLimit} size={12} />
+        <input
+          name="country"
+          defaultValue={factSheet.country ?? ""}
+          placeholder="Country"
+          aria-label="Country"
+          maxLength={placeLimit}
+          size={12}
+        />
+        <button>Save</button>
+      </form>
+      <p className="note">
+        {factSheet.placeFixedByHotel
+          ? "Typed by hand, so a re-read keeps them. Empty both to let the website decide again."
+          : "From the website."}
+      </p>
+      <h3>Facts</h3>
+      {factSheet.facts.length === 0 && <p className="note">No facts yet.</p>}
+      {factSheet.facts.length > 0 && (
+        <div className="table-wrap">
+          <table className="facts fact-sheet">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Fact</th>
+                <th>From</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {factSheet.facts.map((fact) => (
+                <tr key={fact.id}>
+                  <td className="keep">{topicLabels[fact.topic]}</td>
+                  <td>
+                    {fact.text}
+                    <details>
+                      <summary>Change</summary>
+                      <form action={changeFactAction.bind(null, hotel.id, fact.id)} className="form">
+                        <textarea
+                          name="text"
+                          rows={3}
+                          defaultValue={fact.text}
+                          maxLength={factTextLimit}
+                          aria-label={`New text for: ${fact.text}`}
+                          required
+                        />
+                        <button>Save</button>
+                      </form>
+                    </details>
+                  </td>
+                  <td>
+                    {fact.fixedByHotel ? (
+                      fact.changed ? (
+                        "Changed by hand"
+                      ) : (
+                        "Added by hand"
+                      )
+                    ) : fact.sourceUrl ? (
+                      <a href={fact.sourceUrl}>{fact.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}</a>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                  <td className="keep">
+                    <form action={removeFactAction.bind(null, hotel.id, fact.id)}>
+                      <button>Remove</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <h3>Add a fact</h3>
+      <form action={addFactAction.bind(null, hotel.id)} className="form">
+        <label>
+          About
+          <select name="topic" defaultValue="other">
+            {factTopics.map((topic) => (
+              <option key={topic} value={topic}>
+                {topicLabels[topic]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Fact
+          <textarea name="text" rows={3} maxLength={factTextLimit} placeholder="Like: Dogs are welcome for €10 a night." required />
+        </label>
+        <button>Add fact</button>
       </form>
 
       <h2>Creators</h2>
