@@ -6,11 +6,13 @@ import { type BookingStatus, bookingStatuses, type CheckMark } from "@/db/schema
 import { bookingSystems, connectorFor, connects, connectsWithKey, makesCodes } from "@/lib/booking-systems";
 import { approvalDate, checkOutReported, commissionCents, earnsCommission, today } from "@/lib/commission";
 import { mailboxFromEnv, readerFromEnv } from "@/lib/email-copies";
+import { factReaderFromEnv, topicLabels } from "@/lib/hotel-facts";
 import { formatBps, formatCents } from "@/lib/money";
 import { listBookingsForHotel } from "@/server/bookings";
 import { getConnection } from "@/server/connections";
 import { listCreators } from "@/server/creators";
 import { getEmailCopies, latestEmailPerBooking, listEmailsForHotel, listEmailsToCheck } from "@/server/email-copies";
+import { getFactSheetPage } from "@/server/hotel-facts";
 import { listHotelEmails } from "@/server/hotel-sign-in";
 import { systemLabel as engineLabel } from "@/server/hotel-setup";
 import { getHotel } from "@/server/hotels";
@@ -26,11 +28,13 @@ import {
   fetchEmailsAction,
   inviteHotelAction,
   markEmailCheckedAction,
+  readFactsAction,
   replaceCodeAction,
   sendCodesAction,
   setBookingStatusAction,
   setCheckEmailAction,
   setPerkPageAction,
+  setWebsiteAction,
   turnOffEmailCopiesAction,
   turnOnEmailCopiesAction,
 } from "../../actions";
@@ -102,6 +106,7 @@ export default async function HotelPage({
     emailsToCheck,
     emailOfBooking,
     signInEmails,
+    factSheet,
   ] = await Promise.all([
       listLinksForHotel(db, hotel.id),
       listCodesForHotel(db, hotel.id),
@@ -114,6 +119,7 @@ export default async function HotelPage({
       listEmailsToCheck(db, hotel.id),
       latestEmailPerBooking(db, hotel.id),
       listHotelEmails(db, hotel.id),
+      getFactSheetPage(db, hotel.id),
     ]);
   const creatorsWithoutLink = creators.filter((creator) => !links.some((link) => link.creatorId === creator.id));
   const system = bookingSystems[hotel.bookingSystem];
@@ -130,6 +136,7 @@ export default async function HotelPage({
   const mailbox = mailboxFromEnv();
   const copiesOn = copies !== null && copies.turnedOffAt === null;
   const emailLink = (emailId: string) => `/admin/hotels/${hotel.id}/emails/${emailId}`;
+  const factReader = factReaderFromEnv();
 
   return (
     <main>
@@ -354,6 +361,78 @@ export default async function HotelPage({
         </label>
         <button>Save</button>
       </form>
+
+      <h2>Fact sheet</h2>
+      <p className="note">
+        The AI reads the hotel&apos;s website and notes short facts, for creators&apos; assistant to answer followers
+        from. The hotel checks and fixes them on its own page, <code>{`${baseUrl}/hotel/facts`}</code>, and a re-read
+        keeps its changes. <code>npm run daily</code> reads each website again after 30 days.
+      </p>
+      {!factReader && <p className="note">Set ANTHROPIC_API_KEY, so the AI reads hotel websites.</p>}
+      <form action={setWebsiteAction.bind(null, hotel.id)} className="inline">
+        <input
+          name="website"
+          defaultValue={hotel.website ?? ""}
+          placeholder="hotel-alpina.ch"
+          aria-label="The hotel's website"
+          size={32}
+        />
+        <button>Save website</button>
+      </form>
+      <p className="note">
+        {factSheet.reading
+          ? "Reading the website now. Reload in a minute."
+          : factSheet.readAt
+            ? `Read from ${factSheet.website ?? hotel.website} on ${formatTime(factSheet.readAt)}.`
+            : "Not read yet."}{" "}
+        Town: {factSheet.town ?? "–"} · country: {factSheet.country ?? "–"}
+        {factSheet.placeFixedByHotel && " (typed by the hotel)"}
+      </p>
+      {factSheet.problem && (
+        <p className="error">
+          {factSheet.readAt ? "The last read didn't work" : "The website couldn't be read"}
+          {factSheet.triedAt && ` (${formatTime(factSheet.triedAt)})`}: {factSheet.problem}
+        </p>
+      )}
+      {hotel.website && factReader && !factSheet.reading && (
+        <form action={readFactsAction.bind(null, hotel.id)}>
+          <button>Read the website again</button>
+        </form>
+      )}
+      {factSheet.facts.length > 0 && (
+        <div className="table-wrap">
+          <table className="facts">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Fact</th>
+                <th>From</th>
+              </tr>
+            </thead>
+            <tbody>
+              {factSheet.facts.map((fact) => (
+                <tr key={fact.id}>
+                  <td>{topicLabels[fact.topic]}</td>
+                  <td>{fact.text}</td>
+                  <td>
+                    {fact.fixedByHotel ? (
+                      fact.changed ? (
+                        "Changed by the hotel"
+                      ) : (
+                        "Added by the hotel"
+                      )
+                    ) : fact.sourceUrl ? (
+                      <a href={fact.sourceUrl}>{fact.sourceUrl}</a>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <h2>Creators</h2>
       {codesByHand ? (

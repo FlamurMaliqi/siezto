@@ -15,16 +15,36 @@ import { bookingsStep } from "@/server/hotel-setup";
 import { inviteHotelEmail } from "@/server/hotel-sign-in";
 import { createHotel, getHotel, type Hotel } from "@/server/hotels";
 import { addCreatorToHotel, followLink } from "@/server/links";
+import { fakeFactReader } from "@/dev/fake-fact-reader";
+import type { WebsiteFactsReader } from "@/lib/hotel-facts";
+import { addFact, getFactSheet, getFactSheetPage } from "@/server/hotel-facts";
 import { POST as connectBookingSystem } from "./(setup)/bookings/connect/route";
 import { POST as saveCheck } from "./(setup)/check/save/route";
+import { POST as readFacts } from "./(setup)/facts/read/route";
+import { POST as saveFacts } from "./(setup)/facts/save/route";
 import { POST as saveWebsite } from "./(setup)/website/save/route";
 import { GET as approvalReturn } from "./connect/[system]/route";
 import { POST as send } from "./sign-in/send/route";
 import { POST as verify } from "./sign-in/verify/route";
 
 // The hotel's own pages, through the routes their forms post to: signing in,
-// staying inside its own hotel, and setting up one email-copy system and
-// Lodgify. The pages themselves only show what these save.
+// staying inside its own hotel, setting up one email-copy system and
+// Lodgify, and fixing the fact sheet. The pages themselves only show what
+// these save.
+
+// Work for after the response waits here instead, and the AI that reads
+// websites is a pretend one, or none.
+const background = vi.hoisted(() => ({ tasks: [] as (() => unknown)[], reader: null as WebsiteFactsReader | null }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => {
+    background.tasks.push(task);
+  },
+}));
+vi.mock("@/lib/hotel-facts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hotel-facts")>()),
+  factReaderFromEnv: () => background.reader,
+}));
 
 const baseUrl = "https://creator-links.test";
 let db: Db;
@@ -290,5 +310,80 @@ describe("setting up", () => {
     expect(changed.headers.get("location")).toMatch(/^\/hotel\/website\?error=You're%20connected%20to%20Lodgify/);
     expect((await reload(seaside)).bookingSystem).toBe("lodgify");
     expect((await db.select().from(hotels).where(eq(hotels.id, alpina.id)))[0].bookingSystem).toBe("other");
+  });
+});
+
+describe("the fact sheet", () => {
+  it("changes only the signed-in hotel's facts, whatever the form says", async () => {
+    const cookie = await signIn("front@hotel-alpina.ch");
+    await addFact(db, seaside.id, { topic: "pets", text: "No pets, sorry." });
+    const [seasidePets] = (await getFactSheetPage(db, seaside.id)).facts;
+
+    const changed = await saveFacts(form("/hotel/facts/save", { do: "change", fact: seasidePets.id, text: "Dogs welcome." }, { cookie }));
+    expect(changed.headers.get("location")).toMatch(/^\/hotel\/facts\?error=That%20fact%20isn't%20on%20your%20sheet/);
+    const removed = await saveFacts(form("/hotel/facts/save", { do: "remove", fact: seasidePets.id }, { cookie }));
+    expect(removed.headers.get("location")).toMatch(/^\/hotel\/facts\?error=/);
+    expect((await getFactSheet(db, seaside.id))?.facts).toEqual([
+      { topic: "pets", text: "No pets, sorry.", sourceUrl: null, fixedByHotel: true },
+    ]);
+
+    const added = await saveFacts(form("/hotel/facts/save", { do: "add", topic: "pets", text: "Dogs welcome.", hotelId: seaside.id }, { cookie }));
+    expect(added.headers.get("location")).toBe("/hotel/facts");
+    await saveFacts(form("/hotel/facts/save", { do: "place", town: "Zermatt", country: "Switzerland", hotelId: seaside.id }, { cookie }));
+    expect(await getFactSheet(db, alpina.id)).toMatchObject({
+      town: "Zermatt",
+      country: "Switzerland",
+      facts: [{ topic: "pets", text: "Dogs welcome.", sourceUrl: null, fixedByHotel: true }],
+    });
+    expect(await getFactSheet(db, seaside.id)).toMatchObject({ town: null, facts: [{ text: "No pets, sorry." }] });
+
+    // Its own fact it changes and removes.
+    const [own] = (await getFactSheetPage(db, alpina.id)).facts;
+    await saveFacts(form("/hotel/facts/save", { do: "change", fact: own.id, text: "Dogs welcome, for CHF 20 a night." }, { cookie }));
+    expect((await getFactSheet(db, alpina.id))?.facts[0].text).toBe("Dogs welcome, for CHF 20 a night.");
+    await saveFacts(form("/hotel/facts/save", { do: "remove", fact: own.id }, { cookie }));
+    expect((await getFactSheet(db, alpina.id))?.facts).toEqual([]);
+  });
+
+  it("sends a device that isn't signed in to the sign-in page, and refuses other websites' forms", async () => {
+    const cookie = await signIn("front@hotel-alpina.ch");
+    for (const route of [saveFacts, readFacts]) {
+      const notSignedIn = await route(form("/hotel/facts/save", { do: "add", topic: "other", text: "Free bikes." }));
+      expect(notSignedIn.headers.get("location")).toBe("/hotel/sign-in");
+      const crossSite = await route(
+        form("/hotel/facts/save", { do: "add", topic: "other", text: "Free bikes." }, { cookie, "sec-fetch-site": "cross-site" }),
+      );
+      expect(crossSite.status).toBe(403);
+    }
+    expect((await getFactSheet(db, alpina.id))?.facts ?? []).toEqual([]);
+  });
+
+  it("reads the signed-in hotel's website after the response, and after it saves a new website", async () => {
+    background.tasks = [];
+    const alpinaCookie = await signIn("front@hotel-alpina.ch");
+
+    // Without the AI, nothing is read, and the hotel sees why.
+    background.reader = null;
+    const off = await readFacts(form("/hotel/facts/read", {}, { cookie: alpinaCookie }));
+    expect(off.headers.get("location")).toMatch(/^\/hotel\/facts\?error=Reading%20websites%20isn't%20switched%20on%20yet/);
+
+    background.reader = fakeFactReader().reader;
+    const read = await readFacts(form("/hotel/facts/read", { hotelId: seaside.id }, { cookie: alpinaCookie }));
+    expect(read.headers.get("location")).toBe("/hotel/facts");
+    expect(background.tasks).toHaveLength(1);
+    expect((await getFactSheetPage(db, alpina.id)).reading).toBe(true);
+    expect((await getFactSheetPage(db, seaside.id)).reading).toBe(false);
+
+    // Pressed again while it's reading: the read already going on carries on.
+    await readFacts(form("/hotel/facts/read", {}, { cookie: alpinaCookie }));
+    expect(background.tasks).toHaveLength(1);
+
+    // Seaside saves a new website in setup step 1.
+    const seasideCookie = await signIn("owner@seaside.example");
+    const saved = await saveWebsite(form("/hotel/website/save", { website: "seaside-cottage.example", engine: "lodgify" }, { cookie: seasideCookie }));
+    expect(saved.headers.get("location")).toBe("/hotel/bookings");
+    expect(background.tasks).toHaveLength(2);
+    expect((await getFactSheetPage(db, seaside.id)).reading).toBe(true);
+    background.reader = null;
   });
 });
