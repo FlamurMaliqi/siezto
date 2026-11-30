@@ -8,6 +8,7 @@ import { createFakeInstagram, fakeInstagramApp } from "@/dev/fake-instagram";
 import type { FactSheet } from "@/lib/hotel-facts/fact-sheet";
 import { createInstagramApi } from "@/lib/instagram/api";
 import { createCreator } from "./creators";
+import { addFact, getFactSheet, setPlace } from "./hotel-facts";
 import { createHotel } from "./hotels";
 import {
   deleteOldTexts,
@@ -289,6 +290,16 @@ describe("working out the hotel", () => {
     await fake.act.message(maria, "Hotel Elsewhere, is breakfast included?");
     await settle();
     expect(sentTo(maria)[0]).toMatch(/^Do you mean Casa Azul in Porto or Hotel Alma in Lisbon\?/);
+  });
+
+  it("answers from the hotel's own fact sheet, as the hotel fixed it", async () => {
+    deps.facts = getFactSheet;
+    await setPlace(db, azulId, { town: "Porto", country: "Portugal" });
+    await setPlace(db, almaId, { town: "Lisbon", country: "Portugal" });
+    await addFact(db, almaId, { topic: "pets", text: "Small dogs stay free." });
+    await fake.act.message(maria, "can I bring my dog to your hotel in Lisbon?");
+    await settle();
+    expect(sentTo(maria)[0]).toMatch(/^That's Hotel Alma in Lisbon\. Small dogs stay free\./);
   });
 
   it("words the question in the follower's language where it can", () => {
