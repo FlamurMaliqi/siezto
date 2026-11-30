@@ -22,6 +22,8 @@ Copied booking emails (CRE-10): a hotel on another booking system, like SiteMind
 
 The hotel's fact sheet (CRE-22): Creator Links reads the hotel's own website with AI and notes short facts by topic, like whether breakfast is included or dogs are welcome, each with the page it came from, for the Instagram bot to answer followers from. The hotel checks and fixes them on `/hotel/facts`, an optional page next to its setup, and the admin can fix them on the hotel's page too. The website is read again each month by `npm run daily`, and facts fixed by hand stay.
 
+Creators' own pages and the Instagram assistant (CRE-22): the admin invites a creator's email, and the creator signs in like a hotel, with no password. Their page shows their hotels, codes, links, clicks and bookings. On `/creator/instagram` they connect Instagram and turn on an assistant: when a follower asks about one of their hotels in a comment or a message, it works out which hotel, answers from the fact sheet and the creator's tips, and adds the creator's link and an "automatic answer" label. When it isn't sure, it sends nothing and the question waits on the creator's "Questions for you" list. It runs against a pretend Instagram and a pretend AI until there's a Meta app. What Meta's API allows: [docs/research/instagram.md](docs/research/instagram.md).
+
 ## Run it on a laptop
 
 ```sh
@@ -50,3 +52,15 @@ In a second terminal, run `npm run fake-lodgify`. It starts a pretend Lodgify on
 2. On http://localhost:4200, add the creator's code as a promotion, the way the owner would in Lodgify.
 3. On the hotel's page, paste the API key shown on http://localhost:4200 and click **Connect Lodgify**.
 4. Book with the code on http://localhost:4200. The booking shows up on the hotel's page; cancel it there, and it changes too.
+
+### Try the Instagram assistant
+
+The pretend Instagram plays one creator's account, @sara.travels, with a few posts and stories, and three followers.
+
+1. In a second terminal, run `npm run fake-instagram`. It starts on http://localhost:4300, and `npm run dev` already points at it.
+2. To try answers without an Anthropic key, start Creator Links with the pretend AI that the pretend Instagram also plays: `ANTHROPIC_API_KEY=pretend ANTHROPIC_BASE_URL=http://localhost:4300/pretend-claude npm run dev`. It only knows the assistant's questions, so copied booking emails can't be read in that session.
+3. In the admin, add a hotel named Hotel Alma, give a creator a link there, and click **Invite** next to the creator on the Creators page. Open the sign-in link from the Outbox.
+4. Optional, for better answers: on the hotel's admin page, set its town to Lisbon and add a few facts, like "Breakfast is included."
+5. On the creator's Instagram page, click **Connect Instagram**, then **Allow** on the pretend Instagram, and turn the assistant on.
+6. On http://localhost:4300, act as a follower: comment on a post, send a message, reply to a story or share a post. The answer shows up in the chat there, and on the creator's Questions page.
+
