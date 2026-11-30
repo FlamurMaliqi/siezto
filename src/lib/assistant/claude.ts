@@ -26,6 +26,7 @@ const whichHotelInstructions = `You help a travel creator answer their followers
 
 - Only the hotels listed in <input> count. Answer with their ids exactly as given.
 - Use, in this order: what the follower wrote, the post or story they wrote about (its caption, the hotel it tags, its picture), the creator's posts from the same days, and the hotel the conversation was last about.
+- A caption may name a hotel's Instagram account with or without the @, like @hotelalma or hotelalma.
 - A town or area is a strong hint when only one listed hotel is there.
 - If more than one hotel fits, list each one that fits and say you're not sure. Never guess.
 - ${dataRule}`;
