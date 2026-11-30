@@ -84,6 +84,9 @@ export const links = pgTable(
     slug: text("slug").notNull().unique(),
     // Only a count: nothing about the guest is stored.
     clicks: integer("clicks").notNull().default(0),
+    // A few lines the creator wrote about the hotel for their Instagram
+    // assistant, like "ask for the sea view".
+    tips: text("tips"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("links_hotel_creator_unique").on(t.hotelId, t.creatorId)],
@@ -469,3 +472,167 @@ export const creatorEmails = pgTable("creator_emails", {
 
 export const creatorSignInRequests = signInRequestsTable("creator_sign_in_requests", () => creatorEmails.email);
 export const creatorSessions = sessionsTable("creator_sessions", () => creatorEmails.email);
+
+// A creator's Instagram account, connected through Instagram's own sign-in
+// (CRE-22). One per creator. It stays after they disconnect, without the
+// token, so their numbers stay too.
+export const instagramAccounts = pgTable(
+  "instagram_accounts",
+  {
+    creatorId: uuid("creator_id")
+      .primaryKey()
+      .references(() => creators.id),
+    // Instagram's id for the account, which its webhooks name.
+    instagramId: text("instagram_id").notNull(),
+    // The id the sign-in answered with, which Meta's deauthorize and
+    // data-deletion callbacks name.
+    appUserId: text("app_user_id").notNull(),
+    username: text("username").notNull(),
+    // The long-lived token, encrypted, and when it runs out. Empty once the
+    // creator disconnected.
+    token: text("token"),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
+    // When the token was last made or refreshed: Instagram refreshes only
+    // tokens at least a day old.
+    tokenIssuedAt: timestamp("token_issued_at", { withTimezone: true }),
+    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+    disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
+    // Whether the assistant answers followers. Off until the creator turns it on.
+    assistantOn: boolean("assistant_on").notNull().default(false),
+    // The last problem talking to Instagram, for the creator's page.
+    problem: text("problem"),
+  },
+  (t) => [
+    uniqueIndex("instagram_accounts_one_per_account")
+      .on(t.instagramId)
+      .where(sql`${t.disconnectedAt} is null`),
+  ],
+);
+
+// Creators on Instagram's sign-in page: the state proves the answer is the
+// one we asked for.
+export const instagramConnectRequests = pgTable("instagram_connect_requests", {
+  state: text("state").primaryKey(),
+  creatorId: uuid("creator_id")
+    .notNull()
+    .references(() => creators.id),
+  createdAt: createdAt(),
+});
+
+export const instagramPostKinds = ["post", "story"] as const;
+export type InstagramPostKind = (typeof instagramPostKinds)[number];
+
+// The creator's posts and stories that followers ask about, and the hotel
+// each one shows: the assistant's guess, or the creator's fix, which sticks.
+export const instagramPosts = pgTable(
+  "instagram_posts",
+  {
+    // Instagram's id for the post or story.
+    id: text("id").primaryKey(),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => creators.id),
+    kind: text("kind").$type<InstagramPostKind>().notNull(),
+    caption: text("caption"),
+    permalink: text("permalink"),
+    // A small picture for the creator's page. Instagram's addresses for it
+    // stop working after a while, so it's fetched again with the posts.
+    pictureUrl: text("picture_url"),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    hotelId: uuid("hotel_id").references(() => hotels.id),
+    // "assistant" or "creator"; empty while nobody placed it yet. Once the
+    // assistant looked and found no hotel, it's "assistant" with no hotel.
+    hotelSetBy: text("hotel_set_by").$type<"assistant" | "creator">(),
+  },
+  (t) => [index("instagram_posts_creator_posted").on(t.creatorId, t.postedAt)],
+);
+
+export const instagramMessageKinds = ["message", "comment", "story_reply", "share"] as const;
+export type InstagramMessageKind = (typeof instagramMessageKinds)[number];
+
+// What came of a follower's message or comment:
+// - waiting: the assistant is on it;
+// - answered: it sent an answer with the creator's link;
+// - asked: it asked which hotel the follower means;
+// - left: it sent nothing, and the message waits on the creator's list;
+// - noted: a shared post or a story reply without words, kept only to tell
+//   which post the follower's next message is about.
+export const instagramOutcomes = ["waiting", "answered", "asked", "left", "noted"] as const;
+export type InstagramOutcome = (typeof instagramOutcomes)[number];
+
+// Each message and comment followers sent a creator, and what the assistant
+// did. Followers' texts and names are deleted after 30 days; the rest stays
+// for the numbers.
+export const instagramMessages = pgTable(
+  "instagram_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => creators.id),
+    // Instagram's id for the message or comment, so one that arrives twice counts once.
+    externalId: text("external_id").notNull(),
+    kind: text("kind").$type<InstagramMessageKind>().notNull(),
+    // Instagram's id for the follower, for the limits. Deleted after 30 days.
+    followerId: text("follower_id"),
+    followerName: text("follower_name"),
+    // The post commented on or shared, or the story replied to. Not
+    // necessarily one of instagram_posts: a follower can share anyone's post.
+    postId: text("post_id"),
+    text: text("text"),
+    // When the follower sent it, as Instagram says.
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    hotelId: uuid("hotel_id").references(() => hotels.id),
+    outcome: text("outcome").$type<InstagramOutcome>().notNull().default("waiting"),
+    // Why the assistant left it, in a few words for the creator.
+    note: text("note"),
+    // What the assistant sent, and Instagram's id for it.
+    answer: text("answer"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    answerId: text("answer_id"),
+    // The short tag in the answer's link, so a click counts for this answer.
+    clickTag: text("click_tag").unique(),
+    clicks: integer("clicks").notNull().default(0),
+    textsDeletedAt: timestamp("texts_deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("instagram_messages_creator_external_unique").on(t.creatorId, t.externalId),
+    index("instagram_messages_creator_follower").on(t.creatorId, t.followerId, t.createdAt),
+    check("instagram_messages_kind_known", sql`${t.kind} in ('message', 'comment', 'story_reply', 'share')`),
+    check("instagram_messages_outcome_known", sql`${t.outcome} in ('waiting', 'answered', 'asked', 'left', 'noted')`),
+  ],
+);
+
+// One per creator and follower: what the assistant needs to know about
+// their chat. Deleted 30 days after the follower last wrote.
+export const instagramConversations = pgTable(
+  "instagram_conversations",
+  {
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => creators.id),
+    followerId: text("follower_id").notNull(),
+    // When the follower last wrote: messages may answer for 24 hours after.
+    lastFollowerMessageAt: timestamp("last_follower_message_at", { withTimezone: true }),
+    // When the creator wrote to the follower themselves. From then on, the
+    // assistant stays out of the chat.
+    creatorRepliedAt: timestamp("creator_replied_at", { withTimezone: true }),
+    // The hotel the chat was last about.
+    hotelId: uuid("hotel_id").references(() => hotels.id),
+    // The assistant asked which hotel: when, which hotels it offered, and
+    // the message it answers once the follower says.
+    askedAt: timestamp("asked_at", { withTimezone: true }),
+    askedHotelIds: jsonb("asked_hotel_ids").$type<string[]>(),
+    askedAboutId: uuid("asked_about_id").references(() => instagramMessages.id),
+  },
+  (t) => [primaryKey({ columns: [t.creatorId, t.followerId] })],
+);
+
+// Meta asked us to delete an Instagram account's data (its data-deletion
+// callback). The code lets the person check that it's done.
+export const instagramDeletions = pgTable("instagram_deletions", {
+  code: text("code").primaryKey(),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+});

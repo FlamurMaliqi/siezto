@@ -4,10 +4,12 @@ import { perkPageSecurityPolicy, renderPerkPage } from "./perk-page";
 
 // A creator's link. It sends the guest on to the hotel's booking page with the
 // creator's code filled in, or first shows the perk page if the hotel turned
-// it on. It sets no cookie.
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+// it on. It sets no cookie. A link the Instagram assistant sent carries ?a=
+// with a short tag, which only counts the click for that answer.
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const target = await followLink(await getDb(), slug.toLowerCase());
+  const answerTag = new URL(request.url).searchParams.get("a");
+  const target = await followLink(await getDb(), slug.toLowerCase(), answerTag);
   if (!target) {
     return new Response("This link doesn't exist.", {
       status: 404,

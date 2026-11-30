@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { codes, creators, hotels, links } from "@/db/schema";
 import { bookingSystems, isBookingSystem } from "@/lib/booking-systems";
+import { countAnswerClick } from "./instagram";
 import { InputError, isUuid } from "./errors";
 
 // Gives a creator a link and a code at a hotel.
@@ -88,7 +89,9 @@ export type LinkTarget = {
   perk: string | null;
 };
 
-export async function followLink(db: Db, slug: string): Promise<LinkTarget | null> {
+// `answerTag` is the short tag in a link the Instagram assistant sent
+// (src/server/instagram-bot.ts): the click then also counts for that answer.
+export async function followLink(db: Db, slug: string, answerTag?: string | null): Promise<LinkTarget | null> {
   const [target] = await db
     .select({
       linkId: links.id,
@@ -113,6 +116,7 @@ export async function followLink(db: Db, slug: string): Promise<LinkTarget | nul
     .update(links)
     .set({ clicks: sql`${links.clicks} + 1` })
     .where(eq(links.id, linkId));
+  if (answerTag) await countAnswerClick(db, answerTag, slug);
 
   if (!isBookingSystem(bookingSystem)) return { ...shown, bookingLink: bookingPageUrl, fillsInCode: false };
   const system = bookingSystems[bookingSystem];

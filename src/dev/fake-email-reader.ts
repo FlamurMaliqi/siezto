@@ -19,9 +19,12 @@ export function fakeEmailReader(samples: SampleEmail[]) {
   return { reader, state };
 }
 
-// A pretend Claude Messages API, for testing the real Claude reader: each
-// request gets `answer`'s reading as JSON text, or its error status.
-export function fakeClaude(answer: (body: Record<string, unknown>) => EmailReading | { status: number } | { refusal: true }) {
+// A pretend Claude Messages API, for testing the real Claude reader (and the
+// Instagram assistant): each request gets `answer`'s reading as JSON text,
+// or its error status.
+export function fakeClaude<T extends object = EmailReading>(
+  answer: (body: Record<string, unknown>) => T | { status: number } | { refusal: true },
+) {
   const requests: Record<string, unknown>[] = [];
   const client = new Anthropic({
     apiKey: "fake-key",

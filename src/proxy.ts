@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-// Creators' links (/<slug>) and the home page are public, and so are the
-// addresses booking systems post booking updates to (/webhooks/<system>, and
-// /webhooks/<system>/<hotel id> for pasted keys), which check each message's
-// signature instead. A hotel's monthly check
+// Creators' links (/<slug>), the home page and /privacy are public, and so
+// are the addresses booking systems and Instagram post updates to
+// (/webhooks/<system>, and /webhooks/<system>/<hotel id> for pasted keys),
+// which check each message's signature instead. A hotel's monthly check
 // (/check/<secret>) is public too: the secret in its link lets the hotel in.
 // Its marks post to a route of their own, never as a server action, so an
 // admin action can't be called through it. The hotel's own pages (/hotel/...)
@@ -16,7 +16,10 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isRead = request.method === "GET" || request.method === "HEAD";
   const isLinkOrHome = isRead && /^\/[a-z0-9-]*$/i.test(pathname) && pathname.toLowerCase() !== "/admin";
-  const isWebhook = request.method === "POST" && /^\/webhooks\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(pathname);
+  const isWebhook =
+    (request.method === "POST" && /^\/webhooks\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(pathname)) ||
+    // Meta checks Instagram's webhook address with a GET.
+    (request.method === "GET" && pathname === "/webhooks/instagram");
   const isHotelCheck =
     (isRead && /^\/check\/[A-Za-z0-9_-]+$/.test(pathname)) ||
     (request.method === "POST" &&

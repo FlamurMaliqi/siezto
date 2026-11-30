@@ -71,3 +71,11 @@ it("lets creators open their own pages and post their forms, but not call admin 
     proxy(new NextRequest("http://localhost/admin/creators", { headers: { cookie: "creator_session=anything" } })).status,
   ).toBe(401);
 });
+
+it("lets Meta check Instagram's webhook address and post to it, and anyone read the privacy page", () => {
+  expect(passes(visit("GET", "/webhooks/instagram"))).toBe(true);
+  expect(passes(visit("POST", "/webhooks/instagram"))).toBe(true);
+  expect(passes(visit("POST", "/webhooks/instagram/data-deletion"))).toBe(true);
+  expect(visit("GET", "/webhooks/instagram/data-deletion").status).toBe(401);
+  expect(passes(visit("GET", "/privacy"))).toBe(true);
+});

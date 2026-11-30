@@ -120,3 +120,20 @@ it("shows names as text, never as HTML", async () => {
 it("answers unknown links with 404", async () => {
   expect((await follow("nobody")).status).toBe(404);
 });
+
+it("counts a click on an Instagram answer's link without changing where it goes", async () => {
+  const db = await getDb();
+  const { instagramMessages } = await import("@/db/schema");
+  const [answer] = await db
+    .insert(instagramMessages)
+    .values({ creatorId, externalId: "m-1", kind: "message", sentAt: new Date(), outcome: "answered", hotelId: alpinaId, clickTag: "tag123" })
+    .returning();
+  const plain = await follow("mia-alpina");
+  const tagged = await GET(new Request("http://localhost/mia-alpina?a=tag123"), { params: Promise.resolve({ slug: "mia-alpina" }) });
+  expect(tagged.status).toBe(plain.status);
+  expect(tagged.headers.get("location")).toBe(plain.headers.get("location"));
+  expect(tagged.headers.get("set-cookie")).toBeNull();
+  const { eq } = await import("drizzle-orm");
+  const [counted] = await db.select().from(instagramMessages).where(eq(instagramMessages.id, answer.id));
+  expect(counted.clicks).toBe(1);
+});

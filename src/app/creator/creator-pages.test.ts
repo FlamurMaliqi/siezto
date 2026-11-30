@@ -1,13 +1,19 @@
 import { asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Db, getDb } from "@/db";
-import { outboxEmails } from "@/db/schema";
+import { instagramAccounts, instagramPosts, links, outboxEmails } from "@/db/schema";
+import { createFakeInstagram, fakeInstagramApp } from "@/dev/fake-instagram";
 import { inviteCreatorEmail } from "@/server/creator-sign-in";
 import { createCreator, type Creator, listCreatorLinks } from "@/server/creators";
 import { outboxMailer } from "@/server/email";
 import { createHotel } from "@/server/hotels";
 import { addCreatorToHotel, followLink } from "@/server/links";
+import { POST as setAssistant } from "./(signed-in)/instagram/assistant/route";
+import { POST as connect } from "./(signed-in)/instagram/connect/route";
+import { GET as connected } from "./(signed-in)/instagram/connected/route";
+import { POST as savePostHotel } from "./(signed-in)/instagram/posts/route";
+import { POST as saveTips } from "./(signed-in)/instagram/tips/route";
 import { POST as send } from "./sign-in/send/route";
 import { POST as verify } from "./sign-in/verify/route";
 import { POST as signOut } from "./sign-out/route";
@@ -15,6 +21,7 @@ import { POST as signOut } from "./sign-out/route";
 // The creator's own pages, through the routes their forms post to.
 
 const baseUrl = "https://creator-links.test";
+const instagramUrl = "https://instagram.test";
 let db: Db;
 let sara: Creator;
 let mia: Creator;
@@ -22,6 +29,9 @@ let mia: Creator;
 beforeAll(async () => {
   process.env.PGLITE_DIR = "memory://";
   process.env.PUBLIC_BASE_URL = baseUrl;
+  process.env.INSTAGRAM_APP_ID = fakeInstagramApp.appId;
+  process.env.INSTAGRAM_APP_SECRET = fakeInstagramApp.appSecret;
+  for (const name of ["INSTAGRAM_LOGIN_URL", "INSTAGRAM_API_URL", "INSTAGRAM_GRAPH_URL"]) process.env[name] = instagramUrl;
   db = await getDb();
   sara = await createCreator(db, { name: "Sara", handle: "sara", email: "sara@example.com" });
   mia = await createCreator(db, { name: "Mia", handle: "mia", email: "mia@example.com" });
@@ -105,5 +115,118 @@ describe("the home page", () => {
       expect.objectContaining({ hotelName: "Hotel Alma", slug: "sara-alma", code: "SARA10", clicks: 2, bookingCount: 0 }),
     ]);
     expect(await listCreatorLinks(db, mia.id)).toEqual([expect.objectContaining({ slug: "mia-alma", clicks: 0 })]);
+  });
+});
+
+describe("the Instagram page's forms", () => {
+  const fake = createFakeInstagram({ appUrl: baseUrl, selfUrl: instagramUrl, deliver: async () => new Response("ok") });
+  let saraCookie = "";
+  let miaCookie = "";
+  let almaId = "";
+
+  // Signs in through the pages with the code, and answers the device's cookie.
+  async function signIn(email: string) {
+    await send(form("/creator/sign-in/send", { email }));
+    const { code } = await newestEmail(email);
+    const response = await verify(form("/creator/sign-in/verify", { email, code }));
+    return `creator_session=${response.cookies.get("creator_session")?.value}`;
+  }
+
+  beforeAll(async () => {
+    saraCookie = await signIn("sara@example.com");
+    miaCookie = await signIn("mia@example.com");
+    almaId = (await db.select({ hotelId: links.hotelId }).from(links).where(eq(links.slug, "sara-alma")))[0].hotelId;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function onPretendInstagram() {
+    vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      const request = new Request(url, init);
+      if (new URL(request.url).origin !== instagramUrl) throw new Error(`Not on the pretend Instagram: ${request.url}`);
+      return fake.handle(request);
+    });
+  }
+
+  it("connects Instagram for the signed-in creator only", async () => {
+    onPretendInstagram();
+    const started = await connect(form("/creator/instagram/connect", {}, { cookie: saraCookie }));
+    const authorize = new URL(started.headers.get("location") ?? "");
+    expect(`${authorize.origin}${authorize.pathname}`).toBe(`${instagramUrl}/oauth/authorize`);
+    expect(authorize.searchParams.get("redirect_uri")).toBe(`${baseUrl}/creator/instagram/connected`);
+    const allowed = await fake.handle(
+      new Request(`${instagramUrl}/oauth/authorize`, {
+        method: "POST",
+        body: new URLSearchParams({ choice: "allow", redirect_uri: authorize.searchParams.get("redirect_uri") ?? "", state: authorize.searchParams.get("state") ?? "" }),
+      }),
+    );
+    const back = new URL(allowed.headers.get("location") ?? "");
+
+    // Mia can't finish Sara's sign-in with Instagram.
+    const stolen = await connected(new NextRequest(back, { headers: { cookie: miaCookie } }));
+    expect(stolen.headers.get("location")).toMatch(/^\/creator\/instagram\?error=This%20sign-in%20with%20Instagram%20is%20too%20old/);
+
+    // The state was used up by that try, so Sara starts again.
+    const again = new URL((await connect(form("/creator/instagram/connect", {}, { cookie: saraCookie }))).headers.get("location") ?? "");
+    const allowedAgain = await fake.handle(
+      new Request(`${instagramUrl}/oauth/authorize`, {
+        method: "POST",
+        body: new URLSearchParams({ choice: "allow", redirect_uri: again.searchParams.get("redirect_uri") ?? "", state: again.searchParams.get("state") ?? "" }),
+      }),
+    );
+    const done = await connected(new NextRequest(new URL(allowedAgain.headers.get("location") ?? ""), { headers: { cookie: saraCookie } }));
+    expect(done.headers.get("location")).toBe("/creator/instagram?saved=1");
+    const accounts = await db.select().from(instagramAccounts);
+    expect(accounts.map((account) => [account.creatorId, account.username])).toEqual([[sara.id, "sara.travels"]]);
+    expect(await db.select().from(instagramPosts).where(eq(instagramPosts.creatorId, sara.id))).toHaveLength(4);
+  });
+
+  it("says so when the creator cancelled on Instagram", async () => {
+    const cancelled = await connected(
+      new NextRequest(`${baseUrl}/creator/instagram/connected?error=access_denied&error_reason=user_denied`, { headers: { cookie: miaCookie } }),
+    );
+    expect(cancelled.headers.get("location")).toMatch(/error=Instagram%20wasn't%20connected/);
+  });
+
+  it("turns only the signed-in creator's assistant on, and only once Instagram is connected", async () => {
+    const mias = await setAssistant(form("/creator/instagram/assistant", { on: "on", creatorId: sara.id }, { cookie: miaCookie }));
+    expect(mias.headers.get("location")).toMatch(/error=Connect%20Instagram%20first/);
+    await setAssistant(form("/creator/instagram/assistant", { on: "on" }, { cookie: saraCookie }));
+    expect((await db.select().from(instagramAccounts))[0].assistantOn).toBe(true);
+    await setAssistant(form("/creator/instagram/assistant", { on: "" }, { cookie: saraCookie }));
+    expect((await db.select().from(instagramAccounts))[0].assistantOn).toBe(false);
+  });
+
+  it("fixes the hotel of the creator's own posts only, and tips only for their own hotels", async () => {
+    const saved = await savePostHotel(form("/creator/instagram/posts", { postId: "18000000000000004", hotelId: almaId }, { cookie: saraCookie }));
+    expect(saved.headers.get("location")).toBe("/creator/instagram?saved=1");
+    const [post] = await db.select().from(instagramPosts).where(eq(instagramPosts.id, "18000000000000004"));
+    expect(post).toMatchObject({ hotelId: almaId, hotelSetBy: "creator" });
+
+    // Mia has no such post, and Alma isn't her hotel.
+    const notHers = await savePostHotel(form("/creator/instagram/posts", { postId: "18000000000000004", hotelId: "" }, { cookie: miaCookie }));
+    expect(notHers.headers.get("location")).toMatch(/error=That%20isn't%20one%20of%20your%20posts/);
+    expect((await db.select().from(instagramPosts).where(eq(instagramPosts.id, "18000000000000004")))[0].hotelId).toBe(almaId);
+
+    await saveTips(form("/creator/instagram/tips", { hotelId: almaId, tips: "Ask for the sea view." }, { cookie: saraCookie }));
+    expect((await db.select().from(links).where(eq(links.slug, "sara-alma")))[0].tips).toBe("Ask for the sea view.");
+    const miasTips = await saveTips(form("/creator/instagram/tips", { hotelId: almaId, tips: "Mine now" }, { cookie: miaCookie }));
+    expect(miasTips.headers.get("location")).toBe("/creator/instagram?saved=1");
+    // Mia has her own link at Alma, so that's her own tip; Sara's stays.
+    expect((await db.select().from(links).where(eq(links.slug, "sara-alma")))[0].tips).toBe("Ask for the sea view.");
+    expect((await db.select().from(links).where(eq(links.slug, "mia-alma")))[0].tips).toBe("Mine now");
+  });
+
+  it("sends a device that isn't signed in to the sign-in page, and refuses other websites' forms", async () => {
+    for (const cookie of ["", "creator_session=made-up"]) {
+      const response = await setAssistant(form("/creator/instagram/assistant", { on: "on" }, { cookie }));
+      expect(response.headers.get("location")).toBe("/creator/sign-in");
+    }
+    const crossSite = await saveTips(
+      form("/creator/instagram/tips", { hotelId: almaId, tips: "x" }, { cookie: saraCookie, "sec-fetch-site": "cross-site" }),
+    );
+    expect(crossSite.status).toBe(403);
   });
 });
