@@ -20,6 +20,8 @@ Pasted keys (CRE-24): holiday-rental systems give the owner an API key, which th
 
 Copied booking emails (CRE-10): a hotel on another booking system, like SiteMinder or Cloudbeds, gets its own address and adds it to its booking emails. Creator Links reads each copied email with AI and records the bookings that used a creator's code; anything unclear goes to a "Check by hand" list on the hotel's page. It runs against a pretend Postmark until there's an account. Details: [docs/booking-email-copies.md](docs/booking-email-copies.md).
 
+The hotel's fact sheet (CRE-22): Creator Links reads the hotel's own website with AI and notes short facts by topic, like whether breakfast is included or dogs are welcome, each with the page it came from, for the Instagram bot to answer followers from. The hotel checks and fixes them on `/hotel/facts`, an optional page next to its setup; the admin sees them on the hotel's page. The website is read again each month by `npm run daily`, and the hotel's fixes stay.
+
 ## Run it on a laptop
 
 ```sh
