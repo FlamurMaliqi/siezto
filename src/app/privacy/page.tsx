@@ -111,8 +111,8 @@ export default async function PrivacyPage({
           We then delete your account&apos;s posts, messages and numbers with us, and give you a code to check it here.
         </li>
         <li>
-          <strong>Followers:</strong> write to us at {writeToUs} with your Instagram name and the creator you wrote to.
-          We delete what we have within 30 days, and sooner on our own after {keepTextsDays} days anyway.
+          <strong>Followers:</strong> write to us at {writeToUs} with your Instagram name and the creator you wrote to,
+          and we delete what we have about you. Your messages are deleted after {keepTextsDays} days anyway.
         </li>
         <li>For anything else, or to see what we keep about you, write to us at {writeToUs}.</li>
       </ul>
