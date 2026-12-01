@@ -1,6 +1,6 @@
 # Build plan: the Instagram bot (CRE-22)
 
-Written 2026-11-24, when Flamur asked for the plan. **Flamur gave the go on 2026-11-30, and all of it is built,** in two workspaces, on a pretend Instagram and a pretend AI only: the fact sheet (step 2), the creator's pages with their sign-in, connecting Instagram, the bot, the numbers per post, the privacy page and Meta's data-deletion callback. It went into main on 2026-12-01. What Meta's API allows is in [research/instagram.md](research/instagram.md); one finding matters for the real test: Meta says new apps can't set up Instagram Login any more and get its "Unified Login" instead, which changes the sign-in, so the first job with a real Meta app is to check which one it gets. Flamur said money and sales questions wait: build it first. Linear has the same plan as a project document, and the research behind it is in the comments on CRE-22.
+Written 2026-11-24, when Flamur asked for the plan. **Flamur gave the go on 2026-11-30, and all of it is built,** in two workspaces, on a pretend Instagram and a pretend AI only: the fact sheet (step 2), the creator's pages with their sign-in, connecting Instagram, the bot, the numbers per post, the privacy page and Meta's data-deletion callback. It went into main on 2026-12-01. What Meta's API allows is in [research/instagram.md](research/instagram.md); one finding matters for the real test: Meta says new apps can't set up Instagram Login any more and get its "Unified Login" instead, which changes the sign-in. So on 2026-12-01 Flamur said yes to building the Unified Login version too: Creator Links now works with either kind of Meta app, and a setting picks it. Flamur said money and sales questions wait: build it first. Linear has the same plan as a project document, and the research behind it is in the comments on CRE-22.
 
 ## In short
 
@@ -87,6 +87,16 @@ Each step is built and tested on a pretend Instagram and a pretend AI, like the 
 
 - **The site online** at a public https address, because Instagram sends comments and messages there.
 - **A free Meta developer account and app** in Flamur's name. Its keys go into the Keychain, never into files or chat. The 2–3 creators are added as testers and accept the invite in Instagram.
+- **The setting `INSTAGRAM_LOGIN`.** The App Dashboard shows which setup the app has. A new app most likely only has **API setup with Unified login**: then it's `unified`. If it has **API setup with Instagram login**, it's `instagram`. Switching later means every creator connects again. `.env.example` lists the other settings for each.
+- **With Unified Login** (`unified`), in the App Dashboard:
+  1. The app must be a business app owned by our business portfolio, with the use case "Manage messaging & content on Instagram".
+  2. Use cases > Manage messaging & content on Instagram > Customize > **API setup with Unified login**.
+  3. **Configure your app:** Create new configuration. With Edit permissions, keep only `instagram_basic`, `instagram_manage_messages` and `instagram_manage_comments`. Pick a token that never expires. Use this configuration, set the Redirect URL to `<site>/creator/instagram/connected`, and save. Its id is `META_LOGIN_CONFIG_ID`.
+  4. **Configure webhooks:** the callback URL `<site>/webhooks/instagram` and a verify token (`INSTAGRAM_WEBHOOK_VERIFY_TOKEN`), Verify and save, then subscribe `messages` and `comments`.
+  5. **App settings > Basic:** the app id (`META_APP_ID`) and secret (`META_APP_SECRET`), the privacy policy URL `<site>/privacy`, the data deletion URL `<site>/webhooks/instagram/data-deletion`, an icon and a category. The deauthorize callback `<site>/webhooks/instagram/deauthorize` goes where the dashboard offers it, most likely Facebook Login for Business > Settings.
+  6. **Generate access tokens > Add account:** invite each test creator as an Instagram Tester. They accept on instagram.com: Settings > Website permissions > Apps and websites > Tester Invites.
+  7. Creators connect on their Instagram page: they log in with Instagram or Facebook, pick their business portfolio and only the account the assistant should answer for.
+- **With Instagram Login** (`instagram`), under **API setup with Instagram login:** the Instagram app id and secret (`INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`); Configure webhooks with the same address and verify token, subscribing `messages` and `comments`; Set up Instagram business login with the redirect URL `<site>/creator/instagram/connected`; and under Business login settings, the deauthorize and data deletion URLs. Testers are added under Generate access tokens.
 - **An Anthropic API key**, the same one the email copies use.
 - **The privacy page and the "delete my data" page.**
 - **For more creators:** Meta's App Review and Business Verification, with our company name and website (CRE-6).

@@ -61,6 +61,6 @@ The pretend Instagram plays one creator's account, @sara.travels, with a few pos
 2. To try answers without an Anthropic key, start Creator Links with the pretend AI that the pretend Instagram also plays: `ANTHROPIC_API_KEY=pretend ANTHROPIC_BASE_URL=http://localhost:4300/pretend-claude npm run dev`. It only knows the assistant's questions, so copied booking emails can't be read in that session.
 3. In the admin, add a hotel named Hotel Alma, give a creator a link there, and click **Invite** next to the creator on the Creators page. Open the sign-in link from the Outbox.
 4. Optional, for better answers: on the hotel's admin page, set its town to Lisbon and add a few facts, like "Breakfast is included."
-5. On the creator's Instagram page, click **Connect Instagram**, then **Allow** on the pretend Instagram, and turn the assistant on.
+5. On the creator's Instagram page, click **Connect Instagram**, then **Continue** on the pretend Facebook page, and turn the assistant on. That's Meta's Unified Login, which `.env.development` uses. To try Instagram Login instead, put `INSTAGRAM_LOGIN=instagram` in `.env.local`: the pretend Instagram plays both, and then shows its own **Allow** page.
 6. On http://localhost:4300, act as a follower: comment on a post, send a message, reply to a story or share a post. The answer shows up in the chat there, and on the creator's Questions page.
 
