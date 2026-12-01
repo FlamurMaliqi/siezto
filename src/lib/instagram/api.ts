@@ -1,12 +1,21 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Picture } from "@/lib/assistant/assistant";
-import { type Instagram, InstagramError, type InstagramPost } from "./instagram";
+import {
+  checkSignature,
+  checkVerifyToken,
+  fetchPicture,
+  graphAddress,
+  graphCaller,
+  graphVersion,
+  postFields,
+  readPost,
+  readSignedRequest,
+} from "./graph";
+import { type Instagram, InstagramError } from "./instagram";
 
 // The Instagram API with Instagram Login, as docs/research/instagram.md
-// describes it. Everything Meta-specific is in this file, so another setup
-// (Meta's newer "Unified Login") can replace it behind the same Instagram.
+// describes it. Meta's newer Unified Login is api-unified.ts, behind the
+// same Instagram; what both share is in graph.ts.
 
-export const graphVersion = "v27.0";
+export { graphVersion };
 
 // What the assistant needs: reading the account, and its messages and comments.
 export const scopes = [
@@ -34,28 +43,11 @@ export type InstagramSettings = {
   now?: () => number;
 };
 
-const pictureMaxBytes = 5 * 1024 * 1024;
-const pictureTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
-
 export function createInstagramApi(settings: InstagramSettings): Instagram {
   const request = settings.fetch ?? ((input, init) => fetch(input, init));
-  const graph = (path: string, query: Record<string, string> = {}) => {
-    const url = new URL(`${settings.graphUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`);
-    for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
-    return url;
-  };
-
-  async function call(url: URL, init: RequestInit = {}): Promise<Record<string, unknown>> {
-    let response: Response;
-    try {
-      response = await request(url, { ...init, signal: AbortSignal.timeout(15_000) });
-    } catch {
-      throw new InstagramError("Instagram couldn't be reached. Try again in a moment.");
-    }
-    const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!response.ok || !body || "error" in body || "error_type" in body) throw instagramError(body, response.status);
-    return body;
-  }
+  const call = graphCaller(request);
+  const graph = (path: string, query: Record<string, string> = {}) => graphAddress(settings.graphUrl, path, query);
+  const secrets = [settings.appSecret, settings.metaAppSecret];
 
   // The code swap's answer comes wrapped in data: [...] in the docs; flat
   // works too.
@@ -68,21 +60,6 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
     if (typeof token !== "string" || !Number.isFinite(seconds)) throw new InstagramError("Instagram's answer had no token.");
     return { token, expiresAt: new Date((settings.now?.() ?? Date.now()) + seconds * 1000) };
   }
-
-  function post(raw: Record<string, unknown>, kind: "post" | "story" = "post"): InstagramPost {
-    const text = (name: string) => (typeof raw[name] === "string" && raw[name] !== "" ? (raw[name] as string) : null);
-    const timestamp = text("timestamp");
-    return {
-      id: String(raw.id),
-      kind: text("media_product_type") === "STORY" ? "story" : kind,
-      caption: text("caption"),
-      permalink: text("permalink"),
-      pictureUrl: text("thumbnail_url") ?? (text("media_type") === "VIDEO" ? null : text("media_url")),
-      postedAt: timestamp ? parseTime(timestamp) : null,
-    };
-  }
-
-  const postFields = "id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp";
 
   return {
     authorizeUrl({ state, redirectUri }) {
@@ -137,15 +114,16 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
       return longLived(await call(graph("refresh_access_token", { grant_type: "ig_refresh_token", access_token: token })));
     },
 
-    async recentPosts(token) {
+    // Instagram Login's token stands for the account, so these say /me.
+    async recentPosts({ token }) {
       const body = await call(graph(`${graphVersion}/me/media`, { fields: postFields, limit: "25", access_token: token }));
-      return Array.isArray(body.data) ? body.data.map((raw) => post(raw as Record<string, unknown>)) : [];
+      return Array.isArray(body.data) ? body.data.map((raw) => readPost(raw as Record<string, unknown>)) : [];
     },
 
-    async post(token, id) {
+    async post({ token }, id) {
       if (!/^\d+$/.test(id)) return null;
       try {
-        return post(await call(graph(`${graphVersion}/${id}`, { fields: postFields, access_token: token })));
+        return readPost(await call(graph(`${graphVersion}/${id}`, { fields: postFields, access_token: token })));
       } catch (error) {
         // Another account's post, or one that's gone.
         if (error instanceof InstagramError && error.code === 100) return null;
@@ -153,13 +131,13 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
       }
     },
 
-    async followerName(token, followerId) {
+    async followerName({ token }, followerId) {
       if (!/^\d+$/.test(followerId)) return null;
       const body = await call(graph(`${graphVersion}/${followerId}`, { fields: "username", access_token: token }));
       return typeof body.username === "string" ? body.username : null;
     },
 
-    async send(token, to, text) {
+    async send({ token }, to, text) {
       if (Buffer.byteLength(text, "utf8") > 1000) throw new InstagramError("The message is longer than Instagram takes.");
       const recipient = "commentId" in to ? { comment_id: to.commentId } : { id: to.userId };
       const body = await call(graph(`${graphVersion}/me/messages`), {
@@ -176,86 +154,15 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
     },
 
     checkSignature(rawBody, signature) {
-      const given = /^sha256=([0-9a-f]{64})$/i.exec(signature ?? "")?.[1];
-      if (!given) return false;
-      return [settings.appSecret, settings.metaAppSecret]
-        .filter((secret): secret is string => Boolean(secret))
-        .some((secret) => sameText(createHmac("sha256", secret).update(rawBody, "utf8").digest("hex"), given.toLowerCase()));
+      return checkSignature(secrets, rawBody, signature);
     },
 
     checkVerifyToken(token) {
-      return token !== null && settings.webhookVerifyToken !== "" && sameText(token, settings.webhookVerifyToken);
+      return checkVerifyToken(settings.webhookVerifyToken, token);
     },
 
     readSignedRequest(signedRequest) {
-      const dot = signedRequest.indexOf(".");
-      if (dot < 1) return null;
-      const signature = Buffer.from(signedRequest.slice(0, dot), "base64url");
-      const payload = signedRequest.slice(dot + 1);
-      const signedWith = [settings.appSecret, settings.metaAppSecret].filter((secret): secret is string => Boolean(secret));
-      const valid = signedWith.some((secret) => {
-        const expected = createHmac("sha256", secret).update(payload).digest();
-        return expected.length === signature.length && timingSafeEqual(expected, signature);
-      });
-      if (!valid) return null;
-      let data: Record<string, unknown>;
-      try {
-        data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
-      } catch {
-        return null;
-      }
-      if (String(data.algorithm).toUpperCase() !== "HMAC-SHA256" || data.user_id === undefined) return null;
-      return { userId: String(data.user_id) };
+      return readSignedRequest(secrets, signedRequest);
     },
   };
-}
-
-// A picture for the AI: only from https (or the pretend Instagram), only
-// images, at most 5 MB, within 10 seconds.
-export async function fetchPicture(send: typeof fetch, url: string): Promise<Picture | null> {
-  if (!URL.canParse(url)) return null;
-  const response = await send(url, { signal: AbortSignal.timeout(10_000), redirect: "follow" }).catch(() => null);
-  if (!response?.ok) return null;
-  const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-  if (!pictureTypes.has(mediaType)) return null;
-  const size = Number(response.headers.get("content-length") ?? 0);
-  if (size > pictureMaxBytes) return null;
-  const data = Buffer.from(await response.arrayBuffer());
-  if (data.length > pictureMaxBytes) return null;
-  return { mediaType: mediaType as Picture["mediaType"], base64: data.toString("base64") };
-}
-
-// Instagram's errors: { error: { message, code, error_subcode } }, or the
-// code swap's { error_type, code, error_message }. The ones a creator can
-// fix get a message that says how.
-function instagramError(body: Record<string, unknown> | null, status: number): InstagramError {
-  const error = (body?.error ?? body ?? {}) as Record<string, unknown>;
-  const code = typeof error.code === "number" ? error.code : null;
-  const subcode = typeof error.error_subcode === "number" ? error.error_subcode : null;
-  const known: Record<string, string> = {
-    "10/2534022": "Instagram only allows an answer within 24 hours of the follower's message.",
-    "100/2534025": "Instagram doesn't allow a private reply to this comment.",
-    "200/2534041": "Turn on \"Allow access to messages\" in Instagram's settings, under Messages and story replies.",
-    "613/2534040": "Instagram's limit for messages was reached. Try again later.",
-    "551/null": "This person isn't available on Instagram, or blocked the account.",
-  };
-  const message =
-    known[`${code}/${subcode}`] ??
-    (code === 190 ? "Instagram signed Creator Links out. Connect Instagram again." : null) ??
-    (typeof error.message === "string" ? `Instagram said: ${error.message}` : null) ??
-    (typeof error.error_message === "string" ? `Instagram said: ${error.error_message}` : null) ??
-    `Instagram answered with error ${status}.`;
-  return new InstagramError(message, code, subcode);
-}
-
-// Instagram writes times like 2019-09-26T22:36:43+0000.
-function parseTime(text: string): Date | null {
-  const time = Date.parse(text.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
-  return Number.isNaN(time) ? null : new Date(time);
-}
-
-function sameText(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
 }

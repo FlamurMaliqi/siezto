@@ -12,7 +12,7 @@ import {
   instagramPosts,
   links,
 } from "@/db/schema";
-import { type Instagram, InstagramError, type InstagramPost } from "@/lib/instagram/instagram";
+import { type Instagram, type InstagramAccess, InstagramError, type InstagramPost } from "@/lib/instagram/instagram";
 import { InputError, isUuid } from "./errors";
 import { decrypt, encrypt } from "./secrets";
 
@@ -51,6 +51,11 @@ export const isConnected = (account: InstagramAccount | null): account is Instag
 export function accountToken(account: InstagramAccount): string {
   if (!account.token) throw new InstagramError("Instagram isn't connected.");
   return decrypt(account.token);
+}
+
+// What Instagram's calls for this account need.
+export function accountAccess(account: InstagramAccount): InstagramAccess {
+  return { token: accountToken(account), instagramId: account.instagramId };
 }
 
 // The creator clicked "Connect Instagram": answers where to send them.
@@ -107,9 +112,15 @@ export async function finishInstagramConnect(
   await syncPosts(db, instagram, input.creatorId).catch(() => undefined);
 }
 
-// Forgets the token and turns the assistant off. Instagram keeps the
-// approval until the creator removes Creator Links in Instagram's settings.
-export async function disconnectInstagram(db: Db, creatorId: string, now = new Date()) {
+// Forgets the token and turns the assistant off. Where Meta allows it
+// (Unified Login), it first stops the account's webhooks; if that fails,
+// the creator is disconnected all the same. Meta keeps the approval until
+// the creator removes Creator Links in Meta's settings.
+export async function disconnectInstagram(db: Db, creatorId: string, instagram: Instagram | null = null, now = new Date()) {
+  const account = await getInstagramAccount(db, creatorId);
+  if (instagram?.unsubscribe && isConnected(account)) {
+    await instagram.unsubscribe(accountAccess(account)).catch(() => undefined);
+  }
   await db
     .update(instagramAccounts)
     .set({ token: null, tokenExpiresAt: null, disconnectedAt: now, assistantOn: false })
@@ -124,6 +135,9 @@ export async function setAssistantOn(db: Db, creatorId: string, on: boolean) {
 
 // A long-lived token lasts 60 days, and Instagram refreshes it once it's a
 // day old. `npm run daily` refreshes each one with less than this left.
+// Tokens that never run out (Unified Login's) are never due. One that runs
+// out where Creator Links can't renew it gets a note asking the creator to
+// connect again.
 export const refreshWithinDays = 30;
 
 export async function refreshInstagramTokens(db: Db, instagram: Instagram, now = new Date()) {
@@ -141,6 +155,12 @@ export async function refreshInstagramTokens(db: Db, instagram: Instagram, now =
   const problems: string[] = [];
   let refreshed = 0;
   for (const account of due) {
+    if (!instagram.refresh) {
+      const ends = account.tokenExpiresAt?.toISOString().slice(0, 10) ?? "soon";
+      await noteProblem(db, account.creatorId, `The connection to Instagram ends on ${ends}. Disconnect and connect Instagram again to keep it.`);
+      problems.push(`@${account.username}: the connection ends on ${ends} and can't be renewed here.`);
+      continue;
+    }
     try {
       const fresh = await instagram.refresh(accountToken(account));
       await db
@@ -201,7 +221,7 @@ export async function setTips(db: Db, creatorId: string, hotelId: string, tips: 
 export async function syncPosts(db: Db, instagram: Instagram, creatorId: string): Promise<InstagramPost[]> {
   const account = await getInstagramAccount(db, creatorId);
   if (!isConnected(account)) return [];
-  const posts = await instagram.recentPosts(accountToken(account));
+  const posts = await instagram.recentPosts(accountAccess(account));
   for (const post of posts) await keepPost(db, creatorId, post);
   return posts;
 }

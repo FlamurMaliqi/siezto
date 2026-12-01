@@ -82,13 +82,15 @@ describe("Instagram's errors", () => {
         { status: 403 },
       ),
     });
-    const sending = instagram.send("t", { userId: "6100" }, "hi");
+    const sending = instagram.send({ token: "t", instagramId: "1784" }, { userId: "6100" }, "hi");
     await expect(sending).rejects.toBeInstanceOf(InstagramError);
     await expect(sending).rejects.toThrow('Turn on "Allow access to messages"');
   });
 
   it("won't send more than Instagram's 1000 bytes", async () => {
-    await expect(api({}).instagram.send("t", { userId: "6100" }, "é".repeat(501))).rejects.toThrow("longer than Instagram takes");
+    await expect(api({}).instagram.send({ token: "t", instagramId: "1784" }, { userId: "6100" }, "é".repeat(501))).rejects.toThrow(
+      "longer than Instagram takes",
+    );
   });
 });
 

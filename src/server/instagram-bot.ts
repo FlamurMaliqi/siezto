@@ -13,10 +13,10 @@ import {
 } from "@/lib/assistant/assistant";
 import type { FactSheet } from "@/lib/hotel-facts/fact-sheet";
 import type { CommentEvent, InstagramEvent, MessageEvent } from "@/lib/instagram/events";
-import { type Instagram, InstagramError } from "@/lib/instagram/instagram";
+import { type Instagram, type InstagramAccess, InstagramError } from "@/lib/instagram/instagram";
 import {
+  accountAccess,
   accountByInstagramId,
-  accountToken,
   creatorHotels,
   creatorName,
   getInstagramAccount,
@@ -225,7 +225,7 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
     const followerId = message.followerId ?? "";
     if (message.kind !== "comment" && !message.followerName && followerId) {
       // Messages don't say who sent them; the creator's list should.
-      const followerName = await deps.instagram.followerName(accountToken(account), followerId).catch(() => null);
+      const followerName = await deps.instagram.followerName(accountAccess(account), followerId).catch(() => null);
       if (followerName) await db.update(instagramMessages).set({ followerName }).where(eq(instagramMessages.id, messageId));
     }
     const [conversation] = await db
@@ -256,8 +256,8 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
       country: sheets.get(h.hotelId)?.country ?? null,
     }));
     const name = (await creatorName(db, message.creatorId)) ?? "the creator";
-    const token = accountToken(account);
-    const ctx = { db, deps, token, creatorId: message.creatorId, creatorName: name, choices };
+    const access = accountAccess(account);
+    const ctx = { db, deps, access, creatorId: message.creatorId, creatorName: name, choices };
 
     // The follower answers "Do you mean …?": the assistant asked once, and
     // now answers what was asked then.
@@ -330,7 +330,7 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
 type Context = {
   db: Db;
   deps: BotDeps;
-  token: string;
+  access: InstagramAccess;
   creatorId: string;
   creatorName: string;
   choices: HotelChoice[];
@@ -417,7 +417,7 @@ async function ensurePost(ctx: Context, postId: string, kind: "post" | "story") 
   const kept = await getPost(ctx.db, ctx.creatorId, postId);
   if (kept && (kept.caption !== null || kept.kind === "story")) return kept;
   if (kind === "story") return kept;
-  const fetched = await ctx.deps.instagram.post(ctx.token, postId).catch(() => null);
+  const fetched = await ctx.deps.instagram.post(ctx.access, postId).catch(() => null);
   if (!fetched) return kept;
   await keepPost(ctx.db, ctx.creatorId, fetched);
   return getPost(ctx.db, ctx.creatorId, postId);
@@ -518,7 +518,7 @@ async function send(
   try {
     // A comment gets Instagram's private reply; everything else a message.
     const to = message.kind === "comment" ? { commentId: message.externalId } : { userId: followerId };
-    const answerId = await ctx.deps.instagram.send(ctx.token, to, answer.text);
+    const answerId = await ctx.deps.instagram.send(ctx.access, to, answer.text);
     await ctx.db.update(instagramMessages).set({ answerId }).where(eq(instagramMessages.id, message.id));
   } catch (error) {
     await ctx.db
