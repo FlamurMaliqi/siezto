@@ -104,7 +104,8 @@ export default async function PrivacyPage({
       <ul className="how">
         <li>
           <strong>Creators:</strong> disconnect Instagram on your Instagram page with us, or remove Creator Links in
-          Instagram (Settings, then Website permissions, then Apps and websites) and ask for your data to be deleted.
+          Instagram (Settings, then Website permissions, then Apps and websites) or in your Meta business settings
+          (Integrations, then Connected apps), and ask for your data to be deleted.
           We then delete your account&apos;s posts, messages and numbers with us, and give you a code to check it here.
         </li>
         <li>

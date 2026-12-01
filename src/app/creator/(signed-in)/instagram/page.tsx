@@ -58,8 +58,11 @@ export default async function InstagramPage({
       ) : instagramReady ? (
         <>
           <p>
-            Sign in with Instagram once. You need a creator or business account. You can disconnect at any time, here
-            or in Instagram&apos;s settings.
+            Connect once, on Meta&apos;s page: log in with Instagram or Facebook and allow Creator Links. If it asks,
+            pick your business portfolio and only the Instagram account your assistant should answer for.
+          </p>
+          <p className="note">
+            You need a creator or business account. You can disconnect at any time, here or in Meta&apos;s settings.
           </p>
           <form method="post" action="/creator/instagram/connect" className="buttons">
             <button className="primary">Connect Instagram</button>
