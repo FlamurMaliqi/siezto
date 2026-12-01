@@ -3,9 +3,9 @@ import { pretendClaudeApi } from "./fake-assistant";
 import { createFakeInstagram } from "./fake-instagram";
 
 // Runs the pretend Instagram on a laptop: `npm run fake-instagram`, next to
-// `npm run dev`. .env.development already points Creator Links at it, and
-// its webhooks go to Creator Links at APP_URL (http://localhost:3000 unless
-// set). It also plays a pretend AI at /pretend-claude, for trying the
+// `npm run dev`. It plays both of Meta's setups; .env.development points
+// Creator Links at it with Unified Login. Its webhooks go to Creator Links
+// at APP_URL (http://localhost:3000 unless set). It also plays a pretend AI at /pretend-claude, for trying the
 // assistant without an Anthropic key; the README says how.
 const port = Number(process.env.PORT ?? 4300);
 const selfUrl = `http://localhost:${port}`;

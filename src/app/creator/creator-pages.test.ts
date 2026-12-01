@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Db, getDb } from "@/db";
 import { instagramAccounts, instagramPosts, links, outboxEmails } from "@/db/schema";
-import { createFakeInstagram, fakeInstagramApp } from "@/dev/fake-instagram";
+import { createFakeInstagram, fakeInstagramApp, fakeMetaApp } from "@/dev/fake-instagram";
 import { inviteCreatorEmail } from "@/server/creator-sign-in";
 import { createCreator, type Creator, listCreatorLinks } from "@/server/creators";
 import { outboxMailer } from "@/server/email";
@@ -12,6 +12,7 @@ import { addCreatorToHotel, followLink } from "@/server/links";
 import { POST as setAssistant } from "./(signed-in)/instagram/assistant/route";
 import { POST as connect } from "./(signed-in)/instagram/connect/route";
 import { GET as connected } from "./(signed-in)/instagram/connected/route";
+import { POST as disconnect } from "./(signed-in)/instagram/disconnect/route";
 import { POST as savePostHotel } from "./(signed-in)/instagram/posts/route";
 import { POST as saveTips } from "./(signed-in)/instagram/tips/route";
 import { POST as send } from "./sign-in/send/route";
@@ -218,6 +219,62 @@ describe("the Instagram page's forms", () => {
     // Mia has her own link at Alma, so that's her own tip; Sara's stays.
     expect((await db.select().from(links).where(eq(links.slug, "sara-alma")))[0].tips).toBe("Ask for the sea view.");
     expect((await db.select().from(links).where(eq(links.slug, "mia-alma")))[0].tips).toBe("Mine now");
+  });
+
+  it("connects with Unified Login too, through Meta's dialog, and disconnecting stops the webhooks", async () => {
+    const before = { ...process.env };
+    Object.assign(process.env, {
+      INSTAGRAM_LOGIN: "unified",
+      META_APP_ID: fakeMetaApp.appId,
+      META_APP_SECRET: fakeMetaApp.appSecret,
+      META_LOGIN_CONFIG_ID: fakeMetaApp.configId,
+      FACEBOOK_LOGIN_URL: instagramUrl,
+      FACEBOOK_GRAPH_URL: instagramUrl,
+    });
+    try {
+      onPretendInstagram();
+      // Sara was connected with Instagram Login: she disconnects, then connects the new way.
+      await disconnect(form("/creator/instagram/disconnect", {}, { cookie: saraCookie }));
+      const started = await connect(form("/creator/instagram/connect", {}, { cookie: saraCookie }));
+      const dialog = new URL(started.headers.get("location") ?? "");
+      expect(`${dialog.origin}${dialog.pathname}`).toBe(`${instagramUrl}/dialog/oauth`);
+      expect(dialog.searchParams.get("config_id")).toBe(fakeMetaApp.configId);
+      const page = await (await fake.handle(new Request(dialog))).text();
+      expect(page).toContain("Business portfolio");
+      expect(page).toContain("Instagram accounts to share");
+
+      const choose = (accounts: string[]) =>
+        fake.handle(
+          new Request(`${instagramUrl}/dialog/oauth`, {
+            method: "POST",
+            body: new URLSearchParams([
+              ["choice", "allow"],
+              ["redirect_uri", dialog.searchParams.get("redirect_uri") ?? ""],
+              ["state", dialog.searchParams.get("state") ?? ""],
+              ...accounts.map((id) => ["account", id]),
+            ]),
+          }),
+        );
+      // Sharing both of the portfolio's accounts isn't taken: the assistant answers for one.
+      const both = await choose([fake.account.instagramId, fake.otherAccount.id]);
+      const refused = await connected(new NextRequest(new URL(both.headers.get("location") ?? ""), { headers: { cookie: saraCookie } }));
+      expect(refused.headers.get("location")).toMatch(/error=You%20shared%202%20Instagram%20accounts/);
+
+      const again = new URL((await connect(form("/creator/instagram/connect", {}, { cookie: saraCookie }))).headers.get("location") ?? "");
+      dialog.searchParams.set("state", again.searchParams.get("state") ?? "");
+      const one = await choose([fake.account.instagramId]);
+      const done = await connected(new NextRequest(new URL(one.headers.get("location") ?? ""), { headers: { cookie: saraCookie } }));
+      expect(done.headers.get("location")).toBe("/creator/instagram?saved=1");
+      const [account] = await db.select().from(instagramAccounts).where(eq(instagramAccounts.creatorId, sara.id));
+      expect(account).toMatchObject({ instagramId: fake.account.instagramId, appUserId: fake.account.systemUserId, tokenExpiresAt: null });
+      expect(fake.state.subscribedFields).toEqual(["messages", "comments"]);
+
+      await disconnect(form("/creator/instagram/disconnect", {}, { cookie: saraCookie }));
+      expect(fake.state.subscribedFields).toEqual([]);
+      expect((await db.select().from(instagramAccounts).where(eq(instagramAccounts.creatorId, sara.id)))[0].token).toBeNull();
+    } finally {
+      process.env = before;
+    }
   });
 
   it("sends a device that isn't signed in to the sign-in page, and refuses other websites' forms", async () => {
