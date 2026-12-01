@@ -2,10 +2,13 @@ import type { InstagramEvent, MessageEvent } from "./events";
 
 // Reads Instagram's webhook body (docs/research/instagram.md, "What the
 // webhooks contain") into the events the assistant works on. Meta's
-// examples disagree in a few places, so it takes each shape they show: a
+// examples disagree in a few places, and its two setups (Instagram Login
+// and Unified Login) differ a little, so it takes each shape they show: a
 // body that's an object or an array of them, comments with or without the
-// `changes` list, the comment's id as `id` or `comment_id`, and times in
-// seconds or milliseconds. Anything else, like reactions or "seen", is left out.
+// `changes` list, the comment's id as `id` or `comment_id`, times in
+// seconds or milliseconds, and a shared post with its id or only its
+// address. Anything else, like reactions, "seen" or Unified Login's
+// separate `mentions`, is left out.
 export function readWebhook(body: unknown): InstagramEvent[] {
   const events: InstagramEvent[] = [];
   for (const item of Array.isArray(body) ? body : [body]) {
@@ -52,7 +55,7 @@ function messageEvent(accountId: string, messaging: Record<string, unknown> | nu
   // A shared post is ig_post (share before February 2026); a shared Reel is ig_reel or reel.
   const shared = attachments.find((a) => ["ig_post", "share", "ig_reel", "reel"].includes(String(a?.type)));
   const payload = record(shared?.payload);
-  const postId = payload?.ig_post_media_id ?? payload?.reel_video_id ?? payload?.id;
+  const postId = payload?.ig_post_media_id ?? payload?.reel_video_id ?? payload?.id ?? assetId(payload?.url);
   return {
     type: "message",
     accountId,
@@ -72,6 +75,14 @@ function messageEvent(accountId: string, messaging: Record<string, unknown> | nu
         }
       : null,
   };
+}
+
+// Unified Login may send a shared post with only its address. In Meta's
+// sample, the address's asset_id is the post's id.
+function assetId(url: unknown): string | undefined {
+  if (typeof url !== "string" || !URL.canParse(url)) return undefined;
+  const id = new URL(url).searchParams.get("asset_id");
+  return id && /^\d+$/.test(id) ? id : undefined;
 }
 
 function record(value: unknown): Record<string, unknown> | null {

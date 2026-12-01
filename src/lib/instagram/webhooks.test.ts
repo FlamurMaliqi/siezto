@@ -75,3 +75,42 @@ it("takes a body wrapped in an array, and leaves out everything else", () => {
   expect(readWebhook({ object: "page", entry: [] })).toEqual([]);
   expect(readWebhook("nonsense")).toEqual([]);
 });
+
+it("reads Unified Login's shapes: a list, comments by comment_id with times in seconds, and a share with only its address", () => {
+  const body = [
+    {
+      object: "instagram",
+      entry: [
+        {
+          id: "1784",
+          time: 1764504000,
+          changes: [
+            {
+              field: "comments",
+              value: { from: { id: "6100", username: "maria.lx" }, comment_id: "c2", parent_id: "c1", text: "where?", media: { id: "1800" } },
+            },
+            { field: "mentions", value: { comment_id: "c9", media_id: "1999" } },
+          ],
+        },
+      ],
+    },
+  ];
+  expect(readWebhook(body)).toEqual([
+    {
+      type: "comment",
+      accountId: "1784",
+      commentId: "c2",
+      parentId: "c1",
+      postId: "1800",
+      from: { id: "6100", username: "maria.lx" },
+      text: "where?",
+      sentAt: new Date(1764504000000),
+    },
+  ]);
+
+  const url = "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=18139494541428835&signature=abc";
+  const [share] = readWebhook([message({ attachments: [{ type: "share", payload: { url } }] })]);
+  expect(share).toMatchObject({ share: { postId: "18139494541428835", caption: null, url } });
+  const [unknown] = readWebhook(message({ attachments: [{ type: "share", payload: { url: "https://cdn.test/x.jpg" } }] }));
+  expect(unknown).toMatchObject({ share: { postId: null } });
+});
