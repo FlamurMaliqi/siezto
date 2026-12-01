@@ -29,6 +29,7 @@ let mia: Creator;
 beforeAll(async () => {
   process.env.PGLITE_DIR = "memory://";
   process.env.PUBLIC_BASE_URL = baseUrl;
+  process.env.INSTAGRAM_LOGIN = "instagram";
   process.env.INSTAGRAM_APP_ID = fakeInstagramApp.appId;
   process.env.INSTAGRAM_APP_SECRET = fakeInstagramApp.appSecret;
   for (const name of ["INSTAGRAM_LOGIN_URL", "INSTAGRAM_API_URL", "INSTAGRAM_GRAPH_URL"]) process.env[name] = instagramUrl;
