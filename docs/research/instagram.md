@@ -1,6 +1,6 @@
 # Instagram: what its API allows
 
-Checked on 2026-11-30 for CRE-22, from Meta's own pages only. The sources are at the end; the numbers in brackets point to them.
+Checked on 2026-11-30 for CRE-22, from Meta's own pages only, and the Unified Login part again on 2026-12-01. The sources are at the end; the numbers in brackets point to them.
 
 ## Short answer
 
@@ -555,63 +555,190 @@ Content-Type: application/json
 
 ## Unified Login, for a new app
 
-The setup Meta now offers new apps. What differs from Instagram Login:
+The setup Meta now offers new apps. Checked again on 2026-12-01, from Meta's Unified Login pages [10][11][12][47][48][56][57][58] and Facebook Login for Business, which it's built on [59]. What differs from Instagram Login:
 
-- **The login link** [12]:
+### In the App Dashboard
+
+- **The app** must be owned by a business portfolio and have the "Manage messaging & content on Instagram" use case. Only then does the tab **API setup with Unified login** appear. New business-type apps use Facebook Login for Business automatically [12].
+- **Where:** Use cases > Manage messaging & content on Instagram > Customize > API setup with Unified login. The tab has four steps: configure your app, generate access tokens, configure webhooks, and App Review [10][12].
+- **The configuration** is the list of permissions and assets the app asks for. Its id is the `config_id` [12][48].
+  - "Create new configuration" asks for an Instagram account, an ad account that clients can skip, and six permissions: `instagram_basic` and `instagram_manage_messages` (always included), `instagram_manage_comments`, `instagram_content_publish`, `ads_management` and `ads_read` [12][57].
+  - Creator Links needs only the first three. The others can be removed with "Edit permissions" in the configuration's preview [12].
+  - The preview also shows the token's type and when it expires [12].
+  - Then "Use this configuration", the Redirect URL, Save, and copy the Login URL [12].
+  - The `config_id` isn't a secret: it gives no access to data [12][48].
+- **An older Facebook Login for Business configuration** works too if it has the label "Instagram Login Compatible" [12][47].
+
+### 1. The login link
 
 ```
-https://www.facebook.com/dialog/oauth?client_id=<META_APP_ID>&config_id=<CONFIG_ID>&redirect_uri=<REDIRECT_URI>&response_type=code
+https://www.facebook.com/dialog/oauth
+  ?client_id=<META_APP_ID>
+  &config_id=<CONFIG_ID>
+  &redirect_uri=<REDIRECT_URI>
+  &response_type=code
+  &prompt=login
+  &state=<CSRF_VALUE>
 ```
 
-  - `display=popup` and `prompt=login` are optional. `prompt=login` always shows both the Facebook and the Instagram option [12].
-  - The person picks a business portfolio, then the Instagram account to share [10][12]. Every Instagram professional account already has a business portfolio [10].
-- **The code swap** [12][48]:
+- `client_id` is the Meta app id, not an Instagram app id [12].
+- `redirect_uri` must match the Redirect URL saved with the configuration [12][47].
+- There is no `scope`: the configuration holds the permissions [59].
+- `prompt=login` always shows both the Facebook and the Instagram option. Without it, someone already logged in to Facebook continues as that Facebook account [12][56]. Creator Links sends it, because creators think of Instagram first.
+- `display=popup` is optional [12]. Creator Links doesn't use it: the page itself goes to Meta and back.
+- `state` isn't in the Unified Login pages. Facebook's login flow takes it and sends it back with the code [39].
+
+### 2. What the creator sees
+
+From Meta's "Business onboarding" page [56]. The screens depend on the configuration, so they may not all appear.
+
+1. **Log in** with Instagram or Facebook. Instagram login opens in the browser, not the Instagram app, so the creator needs their Instagram password.
+2. **Pick a business portfolio.** Every Instagram professional account already has one [10]. Many people think of their business as just their Instagram account, so Meta suggests telling them first [56].
+3. **Pick the Instagram account to share.** They can pick more than one. If there's only one, it can be picked for them.
+4. **Other assets**, like an ad account, only if the configuration asks for them. They can skip the ad account.
+5. **Review the permissions.** Someone who logged in with Instagram may also see "Allow access to messages" if it's off. Someone who logged in with Facebook turns it on in the Instagram app [56][10].
+6. **Back to the redirect URL** with a `code`, or, on cancel, with `error=access_denied`, `error_reason=user_denied` and `error_description=Permissions+error.` [39].
+
+### 3. The code swap
 
 ```
-GET https://graph.facebook.com/v27.0/oauth/access_token?client_id=<META_APP_ID>&client_secret=<META_APP_SECRET>&code=<CODE>
+GET https://graph.facebook.com/v27.0/oauth/access_token
+  ?client_id=<META_APP_ID>
+  &client_secret=<META_APP_SECRET>
+  &redirect_uri=<REDIRECT_URI>
+  &code=<CODE>
 ```
 
-  - It uses the Meta app ID and secret, not the Instagram ones.
-  - It gives a "Business Integration System User Access Token". Whether it expires depends on the configuration.
-- **IDs** [12][10]:
-  - `GET /me?fields=client_business_id` gives the client's business.
-  - `GET /me/assigned_instagram_accounts?fields=id,username` gives the Instagram accounts.
-  - That `id` "is the same value as the `user_id` field that `GET /me` returns in the Instagram API with Instagram Login".
-  - `/me` doesn't stand for the Instagram account in this setup [48].
-- **Calls:** they go to `graph.facebook.com` with the account ID in the path, for example `POST graph.facebook.com/{ig-user-id}/messages`. "Most request bodies stay the same." Message IDs have a different format [10].
-- **Permissions:** `instagram_basic` and `instagram_manage_messages` are always included. `instagram_manage_comments` and others are optional [12]. Private replies need `instagram_manage_messages` too [24].
-- **Webhooks:**
-  - The callback URL is set on the Meta app's "Instagram" object [10][13].
-  - Each account is subscribed with `POST https://graph.facebook.com/v27.0/{ig-user-id}/subscribed_apps?subscribed_fields=messages,comments`. `subscribed_fields` is required. `GET` checks a subscription and `DELETE` removes it [10].
-  - The payloads follow the Facebook Login for Business format [10][15].
-- **A known gap:** messaging webhooks may not arrive when a client shares the Instagram account but not its linked Facebook Page. Meta describes a workaround [13][47].
-- **Testing:** the app must be owned by a business portfolio. Meta's test users aren't supported; testing needs a real professional account [12]. To connect people without a role, the app needs Advanced Access and Live mode [47].
-- **Not supported yet** [10]:
-  - the Handover Protocol
-  - switching a personal account to professional during login
-  - logging in through the Instagram app
-  - the App Dashboard's API integration helper
+- It uses the Meta app id and secret, not the Instagram ones, from the server only [12][48].
+- The Unified Login pages leave out `redirect_uri`. Facebook's login flow says it's required and must be the same as in the link [39]. Creator Links sends it.
+- The answer is `{ "access_token": ..., "token_type": ..., "expires_in": ... }` [39].
+- **The token** is a "Business Integration System User Access Token", shown as "System-user access token (SUAT)" in the dashboard. It belongs to the client's business portfolio, not to the person who logged in, and covers every asset they shared [48][59].
+
+### 4. Does the token expire?
+
+- **It depends on the configuration,** chosen when it's made and shown in its preview [12][48]. Facebook Login for Business says these tokens "default to never expire" [59].
+- **Renewing one that expires** needs Meta's token management API: `POST /<CLIENT_BUSINESS_ID>/system_user_access_tokens`, with the `business_management` permission and an `appsecret_proof`. `set_token_expires_in_60_days` makes a new token last 60 days [59]. Creator Links doesn't ask for `business_management`, so the configuration should use a token that never expires.
+- **Checking a token:** `GET https://graph.facebook.com/debug_token?input_token=<TOKEN>&access_token=<APP_ID>|<APP_SECRET>` answers `data.expires_at`, `data.scopes`, `data.is_valid` and `data.user_id` [39]. The docs show `expires_at` as a time; whether a token that never expires answers `0` is to be checked.
+- **It stops working** when the client removes the app from their business portfolio (Business settings > Integrations > Connected apps [59]), or moves the Instagram account to another business portfolio. Then stop retrying and ask them to connect again [48][47].
+
+### 5. Finding the Instagram account
+
+- **`/me` isn't the Instagram account** with this token: it's the business integration system user [12][48].
+- **The client's business:** `GET /v27.0/me?fields=client_business_id` answers `{ "client_business_id": ..., "id": "<APP_SCOPED_ID>" }`. Meta says to store it with the token, for the token management API [12][59].
+- **The Instagram accounts:** `GET /v27.0/me/assigned_instagram_accounts?fields=id,username` answers `{ "data": [ { "id": ..., "username": ... } ], "paging": ... }`. It needs `instagram_basic` [12].
+- **That `id`** is the same as Instagram Login's `user_id` [10], and the same as `entry[].id` in the webhooks [15].
+- **Several accounts:** a client can share more than one, one token covers them all, and each must be subscribed to webhooks [10][12]. Accounts in another business portfolio need a separate connection and get a separate token [56].
+
+### 6. The permissions
+
+| Instagram Login | Unified Login |
+|---|---|
+| `instagram_business_basic` | `instagram_basic` |
+| `instagram_business_manage_messages` | `instagram_manage_messages` |
+| `instagram_business_manage_comments` | `instagram_manage_comments` |
+| `instagram_business_content_publish` | `instagram_content_publish` |
+| `instagram_business_manage_insights` | `instagram_manage_insights` |
+
+- That mapping is Meta's [10][57].
+- **The bot needs** `instagram_basic`, `instagram_manage_messages` and `instagram_manage_comments`. Private replies need `instagram_manage_messages` as well as `instagram_manage_comments` [24].
+- **The code swap doesn't list the permissions** granted [39]. `debug_token` does, in `scopes` [39].
+
+### 7. The calls
+
+All go to `https://graph.facebook.com/v27.0` with the token, and with the Instagram account's id in the path instead of `/me` [10][48].
+
+- **Posts:** `GET /<IG_ID>/media?fields=...` [31], and one post with `GET /<IG_MEDIA_ID>?fields=...` [30]. IG Media lists Unified Login with `instagram_basic` [30]. But `caption` and `media_product_type` still say "Available for Instagram API with Facebook Login only" [30]; whether that includes Unified Login isn't said.
+- **A follower's @name:** the Instagram Login page uses `graph.instagram.com` [28], and Messenger's version uses `GET graph.facebook.com/<IGSID>?fields=...` with a Page token [60]. Neither names Unified Login. Creator Links tries `GET /<IGSID>?fields=username` with the Unified Login token; if that fails, the creator's list shows no name.
+- **Sending:** `POST /<IG_ID>/messages` with the same body as Instagram Login [10][23]. "Most request bodies stay the same" [10].
+- **A private reply:** the same call with `"recipient": { "comment_id": ... }`. Meta's private-reply page lists Unified Login with this token and host [24].
+- **Message ids** have a different format from Instagram Login's [10].
+- **Subscribing an account:** `POST /<IG_ID>/subscribed_apps` with `subscribed_fields=messages,comments` and the token. `subscribed_fields` is required, and the answer is `{ "success": true }` [13][10]. `GET` checks the subscription, `DELETE` removes it [10]. Instagram tokens and `graph.instagram.com` don't work for this [13].
+
+### 8. Webhooks
+
+- **Where the address goes:** "Configure webhooks" on the API setup with Unified login tab [12][13]. The migration guide says these notifications use the callback URL of the Meta app's own **Webhooks > Instagram** object, not the one under API setup with Instagram login [10]. The same address can serve both setups [58].
+- **Fields** and the permission each needs: `comments`, `live_comments` and `mentions` need `instagram_manage_comments`; `messages`, `message_reactions`, `messaging_postbacks`, `messaging_referral` and `messaging_seen` need `instagram_manage_messages` [14][10].
+  - There is no `message_echoes` field. Echoes come inside `messages` with `is_echo` [18].
+  - Mentions come in their own `mentions` field, not inside `comments` [15].
+- **The format** is Facebook Login for Business's [10][15]:
+  - **Comments** always come in a `changes` list. The comment's id is `comment_id`, a reply carries `parent_id`, and there's no time apart from `entry[].time` [15]:
+
+```json
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "id": "<CREATOR_IG_ID>",
+      "time": 1520622968,
+      "changes": [
+        {
+          "field": "comments",
+          "value": {
+            "from": { "id": "<COMMENTER_IGSID>", "username": "<USERNAME>" },
+            "comment_id": "<COMMENT_ID>",
+            "parent_id": "<PARENT_COMMENT_ID>",
+            "text": "<COMMENT_TEXT>",
+            "media": { "id": "<MEDIA_ID>", "media_product_type": "<MEDIA_PRODUCT_TYPE>" }
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+  - **Messages** have the same `messaging` shape as with Instagram Login: `entry[].id` and `recipient.id` are the creator's account, `sender.id` the follower's IGSID [18].
+  - **Shared posts:** Messenger's page says "only the URL for the shared media or post is included" [18], and lists `share`, `ig_reel` and `reel` as types. Meta's share sample shows a URL whose `asset_id` is the post's id [16]. Creator Links takes the post's id from that URL when the share has no id of its own.
+- **The signature** is made with "your app's App Secret" [13]. A Unified Login app has only the Meta app secret (App settings > Basic); its code swap uses it too [12]. So for Unified Login that question is settled.
+- **A known gap:** `messages` may not arrive when the client shares the Instagram account but not its linked Facebook Page, even when subscribing worked. Meta's workaround is a second configuration that asks for the Page and `pages_show_list`, which needs a Facebook login. Missed messages can be read with `GET /<IG_ID>/conversations?fields=messages{id,created_time,from,to,message}` [13][47]. Accounts without a linked Page aren't affected [13].
+
+### 9. Disconnecting and deleting data
+
+- **Data deletion:** the "Data Deletion Request URL" is in the app's Basic settings [38]. The `signed_request` is signed with the app secret [38], which for Unified Login is the Meta app secret.
+- **Deauthorize:** the Unified Login pages don't mention it. Facebook's login flow says it's set in the App Dashboard [39]. Instagram Login has it under Business login settings [37], which Unified Login doesn't use. Facebook Login for Business > Settings is the likely place.
+- **Which id they name:** for a Facebook user it's that person's app-scoped id [38]. With a system-user token, a client removes the app in their business portfolio's Integrations > Connected apps [59]. The docs don't say whether that calls either callback, or which id it sends.
+- **Unsubscribing** one account: `DELETE /<IG_ID>/subscribed_apps` [10].
+
+### 10. Testing
+
+- The app must be owned by a business portfolio. Meta's test users aren't supported; testing needs a real professional account [12].
+- **Testers:** "Generate access tokens" > Add account invites an Instagram account as an "Instagram Tester", up to 50. The person accepts on instagram.com: Settings > Website permissions > Apps and websites > Tester Invites [10][12].
+- **Access:** saving the configuration gives Standard Access, enough for people with a role on the app. Everyone else needs Advanced Access through App Review, and the app in Live mode [12][57].
+- **Webhooks** still need a Live app [13].
+
+### Not supported yet
+
+At launch, Unified Login doesn't support [10]:
+
+- the Handover Protocol
+- switching a personal account to professional during login
+- logging in through the Instagram app
+- the App Dashboard's API integration helper
 
 ## To check with a real account
 
-1. **Can a new app still use Instagram Login?** Meta says no [10]. If it can't, the bot is built on Unified Login.
+1. **Which setup does Flamur's new app get?** Meta says new apps can't set up Instagram Login [10]. Creator Links supports both; pick the one the App Dashboard offers.
 2. **Webhooks before Business Verification:** do testers' messages and comments arrive while the app is in Development mode? Or must the app be Live, which needs a verified business [13][18][36]?
 3. **Followers without a role:** in Standard Access, do they trigger webhooks, and can they be answered [46][52]?
-4. **The code swap's answer:** flat `{access_token, user_id, permissions}` or wrapped in `data: [...]` [3]? Is `user_id` a string or a number? Is it the app-scoped `id` or the account's `user_id` [3][10]? Same questions for `/me` [7].
-5. **Which app secret** signs `X-Hub-Signature-256` and `signed_request`: the Meta app secret or the Instagram app secret [13][38]?
-6. **The comments payload:** is there a `changes` wrapper? Is the comment `id` or `comment_id`? Is `parent_id` there for replies [15][35]?
+4. **The code swap's answer (Instagram Login):** flat `{access_token, user_id, permissions}` or wrapped in `data: [...]` [3]? Is `user_id` a string or a number? Is it the app-scoped `id` or the account's `user_id` [3][10]? Same questions for `/me` [7].
+5. **Which app secret** signs `X-Hub-Signature-256` and `signed_request` with Instagram Login: the Meta app secret or the Instagram app secret [13][38]? With Unified Login there's only the Meta app secret.
+6. **The comments payload (Instagram Login):** is there a `changes` wrapper? Is the comment `id` or `comment_id`? Is `parent_id` there for replies [15][35]? With Unified Login, Meta's example has `changes`, `comment_id` and `parent_id` [15].
 7. **Same id?** Is a commenter's `from.id` the same as their `sender.id` in messages [1][15]?
 8. **Echoes:** do Instagram echoes carry `app_id`? Does the echo's `mid` equal the `message_id` from the send call? Do echoes come under `messages` or need `message_echoes` [14][15][20]?
-9. **Shared posts:** is it `ig_post_media_id` or `id` [16][19]? Does `GET /<that id>` work for the creator's own post, and for another account's post? Does `title` hold the full caption?
-10. **Shared Reels:** is `reel_video_id` the same as the Reel's media id from `/me/media` [19]?
-11. **Fields:** do `caption` and `media_product_type` work with Instagram Login [30]? Does `/me/stories` work [32]? Can a story be read by its id after 24 hours?
+9. **Shared posts:** is it `ig_post_media_id` or `id` [16][19]? With Unified Login, is there an id at all, or only the URL [18]? Is the URL's `asset_id` the post's id [16]? Does `GET /<that id>` work for the creator's own post, and for another account's post? Does `title` hold the full caption?
+10. **Shared Reels:** is `reel_video_id` the same as the Reel's media id from `/<IG_ID>/media` [19]?
+11. **Fields:** do `caption` and `media_product_type` work with Instagram Login, and with Unified Login [30]? Does `/stories` work [32]? Can a story be read by its id after 24 hours?
 12. **Story URLs:** how long does the URL in a story reply keep working [51]?
-13. **The `human_agent` tag:** what is the exact request body on `graph.instagram.com` [1][23]?
+13. **The `human_agent` tag:** what is the exact request body [1][23]?
 14. **Retries for Instagram messages:** 36 hours of retries, or unsubscribed after 1 hour of failures [13][21]?
-15. **The deauthorize callback:** what is its body? And which id comes in the data-deletion `user_id` for an Instagram user [38][39]?
+15. **The deauthorize callback:** what is its body? And which id comes in the data-deletion `user_id` for an Instagram user [38][39]? With Unified Login: where is the deauthorize URL set, is it called when a creator removes the app under Business settings > Integrations > Connected apps, and which id does each callback send [38][39][59]?
 16. **The creator's own comment replies:** do they come back as `comments` webhooks? If so, the bot must skip them, so it doesn't answer itself [22].
 17. **Body and times:** is the webhook body an object or an array? Are times in seconds or milliseconds [15][18]?
 18. **Deletion requests:** how does an Instagram user ask for data deletion [38]?
+19. **Unified Login's token:** does a configuration made with "Create new configuration" give a token that never expires? Does `debug_token` answer `expires_at: 0` for it, and list the granted permissions in `scopes` [39][48][59]?
+20. **Unified Login's messaging gap:** do `messages` arrive when the creator shares only the Instagram account, not its linked Facebook Page [13][47]?
+21. **A follower's @name with Unified Login:** does `GET /<IGSID>?fields=username` work with the system-user token [28][60]?
+22. **Several accounts:** when a creator shared several Instagram accounts, can they pick only one when they connect again [56]?
 
 ## Sources
 
@@ -655,7 +782,7 @@ Meta publishes each docs page also as Markdown, at the same address with `.md` a
 36. Create a Meta app for the Instagram API: https://developers.facebook.com/documentation/instagram-platform/create-an-instagram-app
 37. Customize the Manage messaging and content on Instagram use case: https://developers.facebook.com/documentation/development/create-an-app/instagram-use-case
 38. Data Deletion Request Callback: https://developers.facebook.com/documentation/development/create-an-app/app-dashboard/data-deletion-callback
-39. Manually Build a Login Flow, "Detecting When People Uninstall Apps": https://developers.facebook.com/documentation/facebook-login/guides/advanced/manual-flow
+39. Manually Build a Login Flow (the code swap, a cancelled login, `debug_token`, and "Detecting When People Uninstall Apps"): https://developers.facebook.com/documentation/facebook-login/guides/advanced/manual-flow
 40. App Review for Instagram API: https://developers.facebook.com/documentation/instagram-platform/app-review
 41. Access Levels: https://developers.facebook.com/documentation/development/graph-api/overview/access-levels
 42. App Modes: https://developers.facebook.com/documentation/development/build-and-test/app-modes
@@ -672,3 +799,8 @@ Meta publishes each docs page also as Markdown, at the same address with `.md` a
 53. Instagram Platform docs index (lists Business Discovery and Hashtag Search under Facebook Login): https://developers.facebook.com/documentation/instagram-platform/llms.txt
 54. Mentions, Instagram API with Instagram Login: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/mentions
 55. Creator Links' own bot plan (not a Meta page; cited only for what the plan assumes): docs/instagram-bot-plan.md
+56. Unified Login, Business onboarding: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/business-onboarding
+57. Unified Login, Permissions: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/permissions
+58. Unified Login, Migration (for any existing setup): https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/migration
+59. Facebook Login for Business (system-user tokens, their expiry and the token management API): https://developers.facebook.com/documentation/facebook-login/facebook-login-for-business
+60. User profile API, Instagram Messaging (Messenger Platform): https://developers.facebook.com/documentation/business-messaging/instagram-messaging/features/user-profile
