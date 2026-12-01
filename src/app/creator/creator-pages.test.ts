@@ -222,15 +222,16 @@ describe("the Instagram page's forms", () => {
   });
 
   it("connects with Unified Login too, through Meta's dialog, and disconnecting stops the webhooks", async () => {
-    const before = { ...process.env };
-    Object.assign(process.env, {
+    const unified = {
       INSTAGRAM_LOGIN: "unified",
       META_APP_ID: fakeMetaApp.appId,
       META_APP_SECRET: fakeMetaApp.appSecret,
       META_LOGIN_CONFIG_ID: fakeMetaApp.configId,
       FACEBOOK_LOGIN_URL: instagramUrl,
       FACEBOOK_GRAPH_URL: instagramUrl,
-    });
+    };
+    const before = Object.fromEntries(Object.keys(unified).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, unified);
     try {
       onPretendInstagram();
       // Sara was connected with Instagram Login: she disconnects, then connects the new way.
@@ -273,7 +274,10 @@ describe("the Instagram page's forms", () => {
       expect(fake.state.subscribedFields).toEqual([]);
       expect((await db.select().from(instagramAccounts).where(eq(instagramAccounts.creatorId, sara.id)))[0].token).toBeNull();
     } finally {
-      process.env = before;
+      for (const [name, value] of Object.entries(before)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
     }
   });
 
