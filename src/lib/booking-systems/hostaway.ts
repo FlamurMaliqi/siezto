@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BookingStatus } from "@/db/schema";
 import { BookingSystemError, type BookingUpdate, type KeyConnector, type Session } from "./connector";
 
-// Everything Creator Links knows about Hostaway. The facts behind it, with
+// Everything Siezto knows about Hostaway. The facts behind it, with
 // sources, are in docs/research/hostaway.md. The owner pastes an account ID
 // and an API key. Hostaway can't make codes through its API, so the owner
 // makes each code there by hand; Hostaway's list of reservation coupons says
@@ -181,7 +181,7 @@ export function createHostawayConnector(settings: HostawaySettings): KeyConnecto
     throw tooManyPages();
   }
 
-  // The booking in Creator Links' terms, or null while it isn't a booking yet.
+  // The booking in Siezto's terms, or null while it isn't a booking yet.
   // The code is left out when Hostaway's list doesn't link one to it: a
   // coupon can't come off a booking in Hostaway, so a missing one says nothing.
   function bookingUpdate(reservation: Reservation, coupon: ReservationCoupon | undefined): BookingUpdate | null {
@@ -224,7 +224,7 @@ export function createHostawayConnector(settings: HostawaySettings): KeyConnecto
       const accountId = values.accountId;
       const apiKey = values.apiKey;
       const token = await newToken(accountId, apiKey);
-      // Hostaway sends these back with each webhook, so Creator Links knows it's Hostaway.
+      // Hostaway sends these back with each webhook, so Siezto knows it's Hostaway.
       const login = randomBytes(12).toString("base64url");
       const password = randomBytes(24).toString("base64url");
       const response = await request("/webhooks/unifiedWebhooks", {
@@ -247,7 +247,7 @@ export function createHostawayConnector(settings: HostawaySettings): KeyConnecto
       try {
         response = await api(session, "DELETE", `/webhooks/unifiedWebhooks/${encodeURIComponent(webhookId)}`);
       } catch (error) {
-        // The owner deleted the key in Hostaway: Creator Links can't do anything there anymore.
+        // The owner deleted the key in Hostaway: Siezto can't do anything there anymore.
         if (error instanceof KeyRefused) return;
         throw error;
       }
@@ -354,7 +354,7 @@ function toCents(value: number): number {
 
 function read<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new BookingSystemError("Hostaway sent an answer Creator Links doesn't understand.");
+  if (!result.success) throw new BookingSystemError("Hostaway sent an answer Siezto doesn't understand.");
   return result.data;
 }
 
@@ -365,7 +365,7 @@ function tooManyPages(): BookingSystemError {
 // Turns a refusal from Hostaway into a message for the admin.
 async function problem(response: Response): Promise<BookingSystemError> {
   if (response.status === 401 || response.status === 403) {
-    return new BookingSystemError("Hostaway refused Creator Links' key. Make a new key in Hostaway and connect again.");
+    return new BookingSystemError("Hostaway refused Siezto's key. Make a new key in Hostaway and connect again.");
   }
   if (response.status === 429) return new BookingSystemError("Hostaway is busy. Try again in a minute.");
   const answer = (await response.json().catch(() => null)) as { result?: unknown; message?: unknown } | null;

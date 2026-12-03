@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return seeOther(back, "This approval is too old or was already used. Click Connect again.");
   }
   const code = query.get("code");
-  if (!code) return seeOther(back, `You didn't approve Creator Links in ${bookingSystems[system].label}.`);
+  if (!code) return seeOther(back, `You didn't approve Siezto in ${bookingSystems[system].label}.`);
 
   try {
     await completeConnection(db, system, connector, {

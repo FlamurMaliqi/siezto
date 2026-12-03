@@ -8,14 +8,14 @@ import { vayada } from "./vayada";
 export * from "./connector";
 
 // The booking systems a hotel can use. Each one's details live in its own
-// file; the rest of Creator Links only uses what's here and in connector.ts.
+// file; the rest of Siezto only uses what's here and in connector.ts.
 export const bookingSystems = { vayada, lodgify, guesty, hostaway, other } satisfies Record<
   string,
   {
     label: string;
     // The hotel's booking page, with the code filled in when there is one.
     bookingLink(bookingPageUrl: string, code: string | null): string;
-    // How Creator Links connects to the booking system, or null when it
+    // How Siezto connects to the booking system, or null when it
     // can't. The function gives null when this server has no settings for it.
     connector: (() => Connector | null) | null;
   }
@@ -29,7 +29,7 @@ export function isBookingSystem(value: string): value is BookingSystem {
   return Object.hasOwn(bookingSystems, value);
 }
 
-// Whether Creator Links can ever connect to this booking system.
+// Whether Siezto can ever connect to this booking system.
 export function connects(system: string): boolean {
   return isBookingSystem(system) && bookingSystems[system].connector !== null;
 }

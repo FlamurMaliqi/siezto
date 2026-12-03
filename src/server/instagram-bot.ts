@@ -28,7 +28,7 @@ import {
 
 // The creator's Instagram assistant (CRE-22). A follower asks about a hotel
 // in a comment or a message; the assistant works out which of the creator's
-// hotels they mean, answers from what Creator Links knows, and our code adds
+// hotels they mean, answers from what Siezto knows, and our code adds
 // the creator's link and the "automatic answer" label. When it isn't sure,
 // or the message isn't about one of the creator's hotels, it sends nothing
 // and the message waits on the creator's "Questions for you" list.
@@ -221,7 +221,7 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
     const account = await getInstagramAccount(db, message.creatorId);
     if (!isConnected(account)) return await leave("Instagram isn't connected anymore.");
     if (!account.assistantOn) return await leave("The assistant was off.");
-    if (!deps.assistant) return await leave("The assistant can't answer yet: the AI isn't set up on Creator Links.");
+    if (!deps.assistant) return await leave("The assistant can't answer yet: the AI isn't set up on Siezto.");
     const followerId = message.followerId ?? "";
     if (message.kind !== "comment" && !message.followerName && followerId) {
       // Messages don't say who sent them; the creator's list should.
@@ -247,7 +247,7 @@ export async function answerMessage(db: Db, deps: BotDeps, messageId: string, sh
     }
 
     const hotelList = await creatorHotels(db, message.creatorId);
-    if (hotelList.length === 0) return await leave("You have no hotels on Creator Links yet.");
+    if (hotelList.length === 0) return await leave("You have no hotels on Siezto yet.");
     const sheets = new Map(await Promise.all(hotelList.map(async (h) => [h.hotelId, await deps.facts(db, h.hotelId)] as const)));
     const choices: HotelChoice[] = hotelList.map((h) => ({
       id: h.hotelId,

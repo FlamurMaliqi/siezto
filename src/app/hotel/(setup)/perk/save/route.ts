@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { setPerkPage } from "@/server/hotels";
 import { fromThisSite, hotelFromRequest, readForm, refused, seeOther } from "../../../session";
 
-// The perk itself, like "Free breakfast", stays as agreed with Creator Links.
+// The perk itself, like "Free breakfast", stays as agreed with Siezto.
 export async function POST(request: NextRequest) {
   if (!fromThisSite(request)) return refused();
   const signedIn = await hotelFromRequest(request);

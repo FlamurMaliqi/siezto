@@ -5,7 +5,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="page">
       <header className="admin-header">
-        <strong>Creator Links</strong>
+        <strong>Siezto</strong>
         <nav>
           <Link href="/admin/hotels">Hotels</Link>
           <Link href="/admin/creators">Creators</Link>

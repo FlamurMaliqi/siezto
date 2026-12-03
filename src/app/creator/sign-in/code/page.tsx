@@ -17,7 +17,7 @@ export default async function CodePage({
   return (
     <main>
       <header className="creator-header">
-        <strong>Creator Links</strong>
+        <strong>Siezto</strong>
       </header>
       <h1>Check your email</h1>
       {email ? (

@@ -20,7 +20,7 @@ import { addCreatorToHotel } from "./links";
 // Links answers on graph.facebook.com with the account's id in the path.
 // instagram-bot.test.ts tests the bot itself, with Instagram Login.
 
-const baseUrl = "https://go.creator-links.test";
+const baseUrl = "https://go.siezto.test";
 const facebookUrl = "https://facebook.test";
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
@@ -99,7 +99,7 @@ beforeEach(async () => {
 });
 
 // The creator logs in through the pretend Facebook dialog, picks the
-// business portfolio and @sara.travels, and allows Creator Links.
+// business portfolio and @sara.travels, and allows Siezto.
 async function connect(creatorId: string, accounts = [fake.account.instagramId]) {
   const redirectUri = `${baseUrl}/creator/instagram/connected`;
   const dialog = new URL(await startInstagramConnect(db, deps.instagram, { creatorId, redirectUri }, new Date(clock)));

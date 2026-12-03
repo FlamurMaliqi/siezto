@@ -15,7 +15,7 @@ export default async function CreatorHome() {
     <main>
       <h1>Your hotels</h1>
       {hotelLinks.length === 0 ? (
-        <p>No hotels yet. Once Creator Links adds you to a hotel, its link and code show up here.</p>
+        <p>No hotels yet. Once Siezto adds you to a hotel, its link and code show up here.</p>
       ) : (
         <>
           <p className="note">

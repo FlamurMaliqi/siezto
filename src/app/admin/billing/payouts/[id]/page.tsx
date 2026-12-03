@@ -22,7 +22,7 @@ export default async function PayoutPage({ params }: { params: Promise<{ id: str
       </p>
       <h1>Payout to {payout.creatorName}</h1>
       <p>
-        From Creator Links, on {dayFormat.format(payout.createdAt)}: your share of the commission on stays booked with your
+        From Siezto, on {dayFormat.format(payout.createdAt)}: your share of the commission on stays booked with your
         codes, approved by the end of {formatMonth(payout.month)}.
       </p>
       <p>

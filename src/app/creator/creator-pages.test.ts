@@ -21,7 +21,7 @@ import { POST as signOut } from "./sign-out/route";
 
 // The creator's own pages, through the routes their forms post to.
 
-const baseUrl = "https://creator-links.test";
+const baseUrl = "https://siezto.test";
 const instagramUrl = "https://instagram.test";
 let db: Db;
 let sara: Creator;

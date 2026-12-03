@@ -333,7 +333,7 @@ export async function markPayoutPaidAction(payoutId: string) {
   redirect(back);
 }
 
-// Sends the hotel to its booking system to approve Creator Links.
+// Sends the hotel to its booking system to approve Siezto.
 export async function connectAction(hotelId: string) {
   const { db, hotel, connector } = await hotelConnector(hotelId);
   if (connectsWithKey(connector)) fail(`/admin/hotels/${hotel.id}`, "Paste the key from the booking system instead.");

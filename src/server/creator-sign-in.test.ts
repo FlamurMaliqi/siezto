@@ -20,7 +20,7 @@ import { createHotel } from "./hotels";
 // Creators sign in with the hotels' rules (sign-in.ts); these tests check
 // that the creators' side is wired to them, and kept apart from the hotels'.
 
-const baseUrl = "https://creator-links.test";
+const baseUrl = "https://siezto.test";
 const minutes = (count: number) => count * 60_000;
 let db: Db;
 let saraId: string;
@@ -51,7 +51,7 @@ describe("creators signing in", () => {
   it("sends the invited creator a link and a code to their own pages", async () => {
     await invite(" Sara@Example.com ");
     const email = await newestEmail("sara@example.com");
-    expect(email.subject).toBe("Your Creator Links page");
+    expect(email.subject).toBe("Your Siezto page");
     expect(email.text).toContain(`${baseUrl}/creator/sign-in/link/${email.link}`);
     expect(email.text).toContain(`${baseUrl}/creator/sign-in/code`);
     expect(email.code).toMatch(/^\d{6}$/);
@@ -67,7 +67,7 @@ describe("creators signing in", () => {
     await invite("sara@example.com");
     await ask("sara@example.com");
     const { code, subject } = await newestEmail("sara@example.com");
-    expect(subject).toBe("Sign in to Creator Links");
+    expect(subject).toBe("Sign in to Siezto");
     const wrong = code === "000000" ? "111111" : "000000";
     for (let i = 0; i < 4; i++) await creatorSignInWithCode(db, { email: "sara@example.com", code: wrong });
     const token = await creatorSignInWithCode(db, { email: "Sara@example.com", code });

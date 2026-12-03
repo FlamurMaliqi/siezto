@@ -1,6 +1,6 @@
 import type { Picture } from "@/lib/assistant/assistant";
 
-// What Creator Links does with Instagram (docs/research/instagram.md).
+// What Siezto does with Instagram (docs/research/instagram.md).
 // Meta has two setups for it: api.ts talks to the Instagram API with
 // Instagram Login, api-unified.ts to the Instagram API with Unified Login;
 // index.ts picks one by INSTAGRAM_LOGIN. Tests and laptops use the pretend
@@ -36,13 +36,13 @@ export type Recipient = { userId: string } | { commentId: string };
 export type InstagramAccess = { token: string; instagramId: string };
 
 export type Instagram = {
-  // Where to send the creator to approve Creator Links.
+  // Where to send the creator to approve Siezto.
   authorizeUrl(input: { state: string; redirectUri: string }): string;
   // After the approval: swaps the code for a long-lived token, reads the
   // account, and subscribes it to comments and messages.
   connect(input: { code: string; redirectUri: string }): Promise<InstagramLogin>;
   // A new long-lived token for one at least a day old that hasn't run out.
-  // Missing where Creator Links can't renew tokens: Unified Login's are
+  // Missing where Siezto can't renew tokens: Unified Login's are
   // meant never to run out.
   refresh?(token: string): Promise<{ token: string; expiresAt: Date }>;
   // The creator's latest posts, newest first.

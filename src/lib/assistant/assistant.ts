@@ -1,10 +1,10 @@
 import { z } from "zod";
 import type { Fact } from "@/lib/hotel-facts/fact-sheet";
 
-// The AI behind a creator's Instagram assistant (CRE-22). Creator Links only
+// The AI behind a creator's Instagram assistant (CRE-22). Siezto only
 // talks to it through this, so tests use a pretend one and the AI can change
 // later. It does two things: work out which of the creator's hotels a
-// follower means, and write a short answer from what Creator Links knows.
+// follower means, and write a short answer from what Siezto knows.
 // It never writes the link or the "automatic answer" label: our code adds
 // those (src/server/instagram-bot.ts).
 

@@ -1,5 +1,5 @@
 // The email service that receives the booking emails hotels copy to
-// Creator Links. Creator Links only talks to it through this, so the service
+// Siezto. Siezto only talks to it through this, so the service
 // can change later. One mailbox serves every hotel: each hotel copies its
 // emails to the mailbox's address with its own token after a +.
 

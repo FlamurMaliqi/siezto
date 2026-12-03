@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   const signedIn = await creatorFromRequest(request);
   if (!signedIn) return seeOther("/creator/sign-in");
   const instagram = instagramFromEnv();
-  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Creator Links yet.");
+  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Siezto yet.");
   try {
     await syncPosts(signedIn.db, instagram, signedIn.creator.id);
   } catch (error) {

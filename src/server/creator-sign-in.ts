@@ -23,10 +23,10 @@ const creatorSignIn = signInFor({
   },
   inviteEmail: (email) => ({
     to: email.to,
-    subject: "Your Creator Links page",
+    subject: "Your Siezto page",
     text: [
       `Hello ${email.name},`,
-      "Your own Creator Links page is ready: your hotels, codes and links, how often they're clicked, and the bookings they bring.",
+      "Your own Siezto page is ready: your hotels, codes and links, how often they're clicked, and the bookings they bring.",
       `Open this link to sign in:\n${email.linkUrl}`,
       `Or go to ${email.codeUrl} and type this code: ${email.code}`,
       `${email.lasts} After that, ask for a new one at ${email.signInUrl}.`,
@@ -34,10 +34,10 @@ const creatorSignIn = signInFor({
   }),
   signInEmail: (email) => ({
     to: email.to,
-    subject: "Sign in to Creator Links",
+    subject: "Sign in to Siezto",
     text: [
       `Hello ${email.name},`,
-      `Open this link to sign in to Creator Links:\n${email.linkUrl}`,
+      `Open this link to sign in to Siezto:\n${email.linkUrl}`,
       `Reading this on another device? Type this code where you asked to sign in: ${email.code}`,
       `${email.lasts} If you didn't ask to sign in, you can ignore this email.`,
     ].join("\n\n"),

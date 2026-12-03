@@ -11,17 +11,17 @@ export type Db = PgDatabase<PgQueryResultHKT>;
 
 export const migrationsFolder = "drizzle";
 
-// With DATABASE_URL set, Creator Links uses that Postgres database, and
-// `npm run db:migrate` sets up its tables. Without it, Creator Links keeps an
+// With DATABASE_URL set, Siezto uses that Postgres database, and
+// `npm run db:migrate` sets up its tables. Without it, Siezto keeps an
 // embedded Postgres (PGlite) in .data/ and sets it up on first use, so it runs
 // on a laptop with nothing else installed.
 export function getDb(): Promise<Db> {
-  const store = globalThis as typeof globalThis & { creatorLinksDb?: Promise<Db> };
-  store.creatorLinksDb ??= openDb().catch((error: unknown) => {
-    store.creatorLinksDb = undefined;
+  const store = globalThis as typeof globalThis & { sieztoDb?: Promise<Db> };
+  store.sieztoDb ??= openDb().catch((error: unknown) => {
+    store.sieztoDb = undefined;
     throw error;
   });
-  return store.creatorLinksDb;
+  return store.sieztoDb;
 }
 
 async function openDb(): Promise<Db> {

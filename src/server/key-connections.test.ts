@@ -17,7 +17,7 @@ import { decrypt } from "./secrets";
 // "vayada" only because the hotels table needs a known booking system.
 
 const system = "vayada";
-const webhookUrl = (hotelId: string) => `https://creator-links.test/webhooks/${system}/${hotelId}`;
+const webhookUrl = (hotelId: string) => `https://siezto.test/webhooks/${system}/${hotelId}`;
 
 function pretendKeySystem() {
   const state = {

@@ -91,7 +91,7 @@ export function createInstagramApi(settings: InstagramSettings): Instagram {
       const granted = typeof swapped.permissions === "string" ? swapped.permissions.split(",") : scopes;
       const missing = scopes.filter((scope) => !granted.map((p) => p.trim()).includes(scope));
       if (missing.length > 0) {
-        throw new InstagramError("Please allow everything Creator Links asks for: it needs your messages and comments to answer.");
+        throw new InstagramError("Please allow everything Siezto asks for: it needs your messages and comments to answer.");
       }
       const { token, expiresAt } = longLived(
         await call(graph("access_token", { grant_type: "ig_exchange_token", client_secret: settings.appSecret, access_token: shortToken })),

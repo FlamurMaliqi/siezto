@@ -1,10 +1,10 @@
 # Build plan: the Instagram bot (CRE-22)
 
-Written 2026-11-24, when Flamur asked for the plan. **Flamur gave the go on 2026-11-30, and all of it is built,** in two workspaces, on a pretend Instagram and a pretend AI only: the fact sheet (step 2), the creator's pages with their sign-in, connecting Instagram, the bot, the numbers per post, the privacy page and Meta's data-deletion callback. It went into main on 2026-12-01. What Meta's API allows is in [research/instagram.md](research/instagram.md); one finding matters for the real test: Meta says new apps can't set up Instagram Login any more and get its "Unified Login" instead, which changes the sign-in. So on 2026-12-01 Flamur said yes to building the Unified Login version too: Creator Links now works with either kind of Meta app, and a setting picks it. Flamur said money and sales questions wait: build it first. Linear has the same plan as a project document, and the research behind it is in the comments on CRE-22.
+Written 2026-11-24, when Flamur asked for the plan. **Flamur gave the go on 2026-11-30, and all of it is built,** in two workspaces, on a pretend Instagram and a pretend AI only: the fact sheet (step 2), the creator's pages with their sign-in, connecting Instagram, the bot, the numbers per post, the privacy page and Meta's data-deletion callback. It went into main on 2026-12-01. What Meta's API allows is in [research/instagram.md](research/instagram.md); one finding matters for the real test: Meta says new apps can't set up Instagram Login any more and get its "Unified Login" instead, which changes the sign-in. So on 2026-12-01 Flamur said yes to building the Unified Login version too: Siezto now works with either kind of Meta app, and a setting picks it. Flamur said money and sales questions wait: build it first. Linear has the same plan as a project document, and the research behind it is in the comments on CRE-22.
 
 ## In short
 
-Followers ask creators about the hotels in their posts, in comments and in messages: "where is this?", "is breakfast included?", "can I bring my dog?". The bot works out which hotel they mean, answers from what Creator Links knows about it, and adds the creator's link. It says it's an automatic answer. Anything that isn't about one of the creator's hotels it leaves for the creator.
+Followers ask creators about the hotels in their posts, in comments and in messages: "where is this?", "is breakfast included?", "can I bring my dog?". The bot works out which hotel they mean, answers from what Siezto knows about it, and adds the creator's link. It says it's an automatic answer. Anything that isn't about one of the creator's hotels it leaves for the creator.
 
 > **Follower:** omg where is this?? is breakfast included?
 >
@@ -36,14 +36,14 @@ The bot remembers its guess for each post. The creator can fix a wrong guess on 
 
 ## What the bot knows about a hotel: the fact sheet
 
-Today Creator Links only knows the hotel's name, website, booking page, discount and perk. That isn't enough to answer questions.
+Today Siezto only knows the hotel's name, website, booking page, discount and perk. That isn't enough to answer questions.
 
 - **The AI reads the hotel's own website once:** the home page and up to five pages about rooms, location, breakfast and questions. It fetches them as carefully as the booking-system finder does: public websites only, a few requests, a time limit.
 - **It writes a short fact sheet:** the area and address, how to get there, the rooms, breakfast, pets, kids, parking, pool or spa, check-in and check-out times, and prices "from", each with the page it came from.
 - **The hotel can check and fix the sheet** on an extra page of its own. It's optional, so setup stays at about 10 minutes. The admin can see and fix it too.
 - **It's read again once a month** by `npm run daily`, because websites change. A fact the hotel fixed stays fixed.
 - **Creator tips:** the creator can add a few lines per hotel that only they know, like "ask for the sea view" or "the rooftop bar is best at sunset".
-- Plus what Creator Links already knows: the creator's code, the discount and the perk.
+- Plus what Siezto already knows: the creator's code, the discount and the perk.
 
 ## How it answers
 

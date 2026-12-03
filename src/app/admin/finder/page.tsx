@@ -25,7 +25,7 @@ export default async function FinderPage({
     <main>
       <h1>Find a booking system</h1>
       <p className="note">
-        Type a hotel&apos;s website. Creator Links opens its home page and follows its Book button, a few requests at most.
+        Type a hotel&apos;s website. Siezto opens its home page and follows its Book button, a few requests at most.
       </p>
       <form action="/admin/finder" method="get" className="form">
         <label>

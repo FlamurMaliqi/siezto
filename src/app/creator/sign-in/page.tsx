@@ -16,7 +16,7 @@ export default async function SignInPage({
   return (
     <main>
       <header className="creator-header">
-        <strong>Creator Links</strong>
+        <strong>Siezto</strong>
       </header>
       <h1>Sign in</h1>
       <p>Type your email. We&apos;ll send you a link and a 6-digit code. No password needed.</p>
@@ -31,7 +31,7 @@ export default async function SignInPage({
       <p className="note">
         Already have a code? <Link href="/creator/sign-in/code">Type it here</Link>.
       </p>
-      <p className="note">For now, only creators that Creator Links invited can sign in.</p>
+      <p className="note">For now, only creators that Siezto invited can sign in.</p>
     </main>
   );
 }

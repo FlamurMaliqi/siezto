@@ -12,7 +12,7 @@ import { createGuestyConnector } from "@/lib/booking-systems/guesty";
 export const fakeGuestyKey = { clientId: "fake-guesty-client", clientSecret: "fake-guesty-secret" };
 
 export type FakeGuestyOptions = {
-  // Sends one webhook message. Tests hand it straight to Creator Links.
+  // Sends one webhook message. Tests hand it straight to Siezto.
   deliver: (request: Request) => Promise<Response>;
   now?: () => number;
 };
@@ -51,7 +51,7 @@ export function createFakeGuesty(options: FakeGuestyOptions) {
     losingUpdates: false,
     // While on, the reservations report hasn't caught up with new bookings.
     reportBehind: false,
-    // The owner deleted Creator Links' OAuth application in Guesty.
+    // The owner deleted Siezto's OAuth application in Guesty.
     keyDeleted: false,
     // Each call to the API, like "GET /v1/accounts/me".
     calls: [] as string[],
@@ -273,7 +273,7 @@ export function signedMessage(url: string, secret: string, body: string, at: num
 
 // For tests: the real Guesty connector, talking to a pretend Guesty, with a
 // clock the test can move. Webhook messages go to `takeIn` with the hotel id
-// from their address, and get the answers Creator Links' webhook route gives.
+// from their address, and get the answers Siezto's webhook route gives.
 export function pretendGuesty(takeIn: (hotelId: string, request: Request) => Promise<string>) {
   const clock = { now: Date.now() };
   const now = () => clock.now;

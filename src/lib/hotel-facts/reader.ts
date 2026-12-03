@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type FactTopic, factTopics } from "./fact-sheet";
 import type { WebsitePage } from "./website";
 
-// What an AI writes down from a hotel's website. Creator Links only talks to
+// What an AI writes down from a hotel's website. Siezto only talks to
 // the AI through this, so tests use a pretend reader and the AI can change
 // later.
 
@@ -16,7 +16,7 @@ export const factReadingSchema = z.object({
   facts: z
     .array(
       z.object({
-        // Checked by Creator Links rather than the schema: a fact with another
+        // Checked by Siezto rather than the schema: a fact with another
         // topic is left out, instead of the whole answer failing.
         topic: z
           .string()

@@ -96,7 +96,7 @@ export default async function HotelsPage({
         </div>
         <label>
           Creator&apos;s share of the room price (%)
-          <input name="creatorPercent" inputMode="decimal" placeholder="Up to the commission. Creator Links keeps the rest." required />
+          <input name="creatorPercent" inputMode="decimal" placeholder="Up to the commission. Siezto keeps the rest." required />
         </label>
         <label className="check">
           <input name="perkPage" type="checkbox" />

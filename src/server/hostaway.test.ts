@@ -14,7 +14,7 @@ import { decrypt } from "./secrets";
 // A hotel on Hostaway, end to end against the pretend Hostaway: it pastes its
 // key, makes the creator's code there by hand, and guests book and cancel.
 
-const webhookUrl = (hotelId: string) => `https://creator-links.test/webhooks/hostaway/${hotelId}`;
+const webhookUrl = (hotelId: string) => `https://siezto.test/webhooks/hostaway/${hotelId}`;
 const stay = { arrivalDate: "2026-12-01", departureDate: "2026-12-04" };
 
 let db: Db;
@@ -75,7 +75,7 @@ describe("connecting Hostaway with a pasted key", () => {
     expect(fake.state.webhooks).toEqual([]);
   });
 
-  it("sets up a webhook to the hotel's own address, with a login only Creator Links knows", async () => {
+  it("sets up a webhook to the hotel's own address, with a login only Siezto knows", async () => {
     await connect();
 
     expect(await getConnection(db, hotelId)).toMatchObject({ externalHotelName: "Hostaway account 48213" });
@@ -119,7 +119,7 @@ describe("bookings", () => {
     expect(await listBookingsForHotel(db, hotelId)).toEqual([]);
   });
 
-  it("refuses a webhook without the login Creator Links set up", async () => {
+  it("refuses a webhook without the login Siezto set up", async () => {
     await connect();
     fake.state.webhooks[0].password = "guessed";
     await fake.book({ ...stay, coupon: "MIA10" });

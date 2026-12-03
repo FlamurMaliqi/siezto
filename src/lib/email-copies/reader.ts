@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// What an AI reads in a copied booking email. Creator Links only talks to the
+// What an AI reads in a copied booking email. Siezto only talks to the
 // AI through this, so tests use a pretend reader and the AI can change later.
 
 export const emailKinds = ["new_booking", "change", "cancellation", "not_a_booking"] as const;

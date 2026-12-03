@@ -58,7 +58,7 @@ export default async function InstagramPage({
       ) : instagramReady ? (
         <>
           <p>
-            Connect once, on Meta&apos;s page: log in with Instagram or Facebook and allow Creator Links. If it asks,
+            Connect once, on Meta&apos;s page: log in with Instagram or Facebook and allow Siezto. If it asks,
             pick your business portfolio and only the Instagram account your assistant should answer for.
           </p>
           <p className="note">
@@ -69,7 +69,7 @@ export default async function InstagramPage({
           </form>
         </>
       ) : (
-        <p className="note">Instagram isn&apos;t set up on Creator Links yet, so you can&apos;t connect it now.</p>
+        <p className="note">Instagram isn&apos;t set up on Siezto yet, so you can&apos;t connect it now.</p>
       )}
 
       {connected && (
@@ -77,7 +77,7 @@ export default async function InstagramPage({
           <h2>Your assistant</h2>
           {!aiReady && (
             <p className="error" role="alert">
-              The assistant can&apos;t answer yet: the AI isn&apos;t set up on Creator Links. Until it is, it sends
+              The assistant can&apos;t answer yet: the AI isn&apos;t set up on Siezto. Until it is, it sends
               nothing, and every question waits for you.
             </p>
           )}

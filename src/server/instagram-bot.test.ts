@@ -26,9 +26,9 @@ import { addCreatorToHotel, followLink } from "./links";
 
 // The creator's Instagram assistant, end to end: the pretend Instagram sends
 // signed webhooks to the webhook's code, the pretend AI answers, and the
-// pretend Instagram records what Creator Links sent.
+// pretend Instagram records what Siezto sent.
 
-const baseUrl = "https://go.creator-links.test";
+const baseUrl = "https://go.siezto.test";
 const instagramUrl = "https://instagram.test";
 const hour = 60 * 60 * 1000;
 const day = 24 * hour;
@@ -110,7 +110,7 @@ beforeEach(async () => {
   await setAssistantOn(db, saraId, true);
 });
 
-// The creator signs in with the pretend Instagram and allows Creator Links.
+// The creator signs in with the pretend Instagram and allows Siezto.
 async function connect(creatorId: string) {
   const redirectUri = `${baseUrl}/creator/instagram/connected`;
   const authorize = new URL(await startInstagramConnect(db, deps.instagram, { creatorId, redirectUri }, new Date(clock)));
@@ -141,7 +141,7 @@ const almaPost = "18000000000000001";
 const azulPost = "18000000000000002";
 const shirtPost = "18000000000000004";
 
-// What Creator Links sent the follower, oldest first.
+// What Siezto sent the follower, oldest first.
 const sentTo = (followerId: string) =>
   fake.state.sent.filter((message) => message.to === followerId).map((m) => m.text).reverse();
 const messages = () => db.select().from(instagramMessages).orderBy(instagramMessages.sentAt);
@@ -352,7 +352,7 @@ describe("sending nothing", () => {
     await settle();
     expect(sentTo(maria)).toEqual([]);
     expect((await listQuestions(db, saraId)).left[0].note).toBe(
-      "The assistant can't answer yet: the AI isn't set up on Creator Links.",
+      "The assistant can't answer yet: the AI isn't set up on Siezto.",
     );
   });
 

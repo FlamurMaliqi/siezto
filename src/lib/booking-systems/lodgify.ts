@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseAmountToCents } from "@/lib/money";
 import { BookingSystemError, type BookingUpdate, type KeyConnector, type Session } from "./connector";
 
-// Everything Creator Links knows about Lodgify, from its own documentation
+// Everything Siezto knows about Lodgify, from its own documentation
 // (docs/research/lodgify.md). The hotel pastes its API key once. Lodgify's
 // webhooks then say which promotion code each booking used. Its API can't
 // make codes, so the hotel makes each creator's code in Lodgify by hand.
@@ -46,7 +46,7 @@ const bookingEvents = [
 const bookingEventNames = new Set<string>(bookingEvents);
 const pageSize = 50;
 
-// The key, and Lodgify's id and secret for each webhook Creator Links made.
+// The key, and Lodgify's id and secret for each webhook Siezto made.
 const credentialsSchema = z.object({
   apiKey: z.string(),
   webhooks: z.array(z.object({ id: z.string(), secret: z.string() })),
@@ -59,7 +59,7 @@ const propertiesPage = z.object({
 const webhookList = z.array(z.object({ id: z.string(), url: z.string().nullish() }));
 const subscribed = z.object({ id: z.string(), secret: z.string() });
 
-// The webhook's message. Creator Links only takes the booking's id and code
+// The webhook's message. Siezto only takes the booking's id and code
 // from it, and reads the rest from the booking itself.
 const messageSchema = z.object({
   action: z.string(),
@@ -228,7 +228,7 @@ export function createLodgifyConnector(settings: LodgifySettings): KeyConnector 
         if (!response.ok) throw await problem(response);
         const { items } = read(bookingsPage, await response.json());
         // Lodgify's list doesn't say which code a booking used, so this
-        // updates the bookings Creator Links already has, and only those.
+        // updates the bookings Siezto already has, and only those.
         for (const item of items) {
           const update = toUpdate(item, fetchedAt, undefined);
           if (update) updates.push(update);
@@ -240,7 +240,7 @@ export function createLodgifyConnector(settings: LodgifySettings): KeyConnector 
   };
 }
 
-// A Lodgify booking in Creator Links' terms, or null while it isn't one yet.
+// A Lodgify booking in Siezto's terms, or null while it isn't one yet.
 // Only Booked counts. Open and Tentative aren't bookings yet, so they're
 // skipped; Declined, cancelled and trashed ones count as cancelled. Lodgify
 // has no no-show; the hotel's monthly check covers those.
@@ -288,7 +288,7 @@ function parseJson(text: string): unknown {
 
 function read<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new BookingSystemError("Lodgify sent an answer Creator Links doesn't understand.");
+  if (!result.success) throw new BookingSystemError("Lodgify sent an answer Siezto doesn't understand.");
   return result.data;
 }
 

@@ -1,4 +1,4 @@
-// What Instagram's webhooks tell Creator Links, as the bot uses it.
+// What Instagram's webhooks tell Siezto, as the bot uses it.
 // webhooks.ts reads Instagram's own shapes into these.
 
 // A follower commented on one of the creator's posts, or the creator

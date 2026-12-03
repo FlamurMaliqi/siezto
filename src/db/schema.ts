@@ -32,8 +32,8 @@ export const hotels = pgTable(
     discountPercent: integer("discount_percent").notNull(),
     // What the hotel pays on a stay's room price, in basis points: 1000 is 10%.
     commissionBps: integer("commission_bps").notNull(),
-    // The creator's part of it, also of the room price. Creator Links keeps
-    // the rest: 800 of a 1000 commission leaves 2% for Creator Links.
+    // The creator's part of it, also of the room price. Siezto keeps
+    // the rest: 800 of a 1000 commission leaves 2% for Siezto.
     creatorBps: integer("creator_bps").notNull(),
     // Where the hotel's monthly check goes. Without it, the hotel is billed
     // without a check.
@@ -47,7 +47,7 @@ export const hotels = pgTable(
     website: text("website"),
     // Which booking system the hotel's website uses, by the finder's name
     // for it (src/lib/booking-system-finder/systems.ts), like "siteminder".
-    // bookingSystem above says how Creator Links connects to it, which for
+    // bookingSystem above says how Siezto connects to it, which for
     // most of them is "other". Empty until the hotel says.
     bookingEngine: text("booking_engine"),
     createdAt: createdAt(),
@@ -108,7 +108,7 @@ export const codes = pgTable(
     code: text("code").notNull(),
     createdAt: createdAt(),
     retiredAt: timestamp("retired_at", { withTimezone: true }),
-    // The booking system's id for the code, once Creator Links made it there.
+    // The booking system's id for the code, once Siezto made it there.
     externalId: text("external_id"),
     // When the booking system's copy stopped working: after the code was
     // retired here, or when the hotel disconnected.
@@ -177,7 +177,7 @@ export const connections = pgTable(
     // The booking system's id and name for the hotel.
     externalHotelId: text("external_hotel_id").notNull(),
     externalHotelName: text("external_hotel_name").notNull(),
-    // What lets Creator Links act for the hotel, such as tokens, encrypted.
+    // What lets Siezto act for the hotel, such as tokens, encrypted.
     // Empty once the hotel disconnected.
     credentials: text("credentials"),
     connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
@@ -270,7 +270,7 @@ export const monthlyCheckBookings = pgTable(
   ],
 );
 
-// Emails Creator Links sent. For now nothing really goes out: they wait
+// Emails Siezto sent. For now nothing really goes out: they wait
 // here, and the admin's Outbox page shows them.
 export const outboxEmails = pgTable("outbox_emails", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -280,7 +280,7 @@ export const outboxEmails = pgTable("outbox_emails", {
   createdAt: createdAt(),
 });
 
-// What a hotel owes Creator Links for a month, per currency.
+// What a hotel owes Siezto for a month, per currency.
 export const invoices = pgTable(
   "invoices",
   {
@@ -301,7 +301,7 @@ export const invoices = pgTable(
   (t) => [uniqueIndex("invoices_hotel_month_currency_unique").on(t.hotelId, t.month, t.currency)],
 );
 
-// What Creator Links owes a creator for a month, per currency.
+// What Siezto owes a creator for a month, per currency.
 export const payouts = pgTable(
   "payouts",
   {
@@ -341,8 +341,8 @@ export const commissions = pgTable("commissions", {
   creatorCents: integer("creator_cents").notNull(),
 });
 
-// Hotels that copy their booking emails to Creator Links, from booking
-// systems Creator Links can't connect to. Each hotel has its own address:
+// Hotels that copy their booking emails to Siezto, from booking
+// systems Siezto can't connect to. Each hotel has its own address:
 // the mailbox's address with the hotel's token after a +.
 export const emailCopies = pgTable("email_copies", {
   hotelId: uuid("hotel_id")
@@ -366,7 +366,7 @@ export const emailCopies = pgTable("email_copies", {
 export const emailOutcomes = ["unread", "booked", "updated", "not_ours", "not_a_booking", "check"] as const;
 export type EmailOutcome = (typeof emailOutcomes)[number];
 
-// Each booking email a hotel copied to Creator Links, kept as received so
+// Each booking email a hotel copied to Siezto, kept as received so
 // the admin can check it. It holds the guest's details, so how long to keep
 // it is still to be decided.
 export const bookingEmails = pgTable(

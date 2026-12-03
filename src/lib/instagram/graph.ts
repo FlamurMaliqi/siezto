@@ -35,7 +35,7 @@ export function graphCaller(request: typeof fetch) {
   };
 }
 
-// An IG Media object as Creator Links keeps it.
+// An IG Media object as Siezto keeps it.
 export function readPost(raw: Record<string, unknown>, kind: "post" | "story" = "post"): InstagramPost {
   const text = (name: string) => (typeof raw[name] === "string" && raw[name] !== "" ? (raw[name] as string) : null);
   const timestamp = text("timestamp");
@@ -117,7 +117,7 @@ function instagramError(body: Record<string, unknown> | null, status: number): I
   };
   const message =
     known[`${code}/${subcode}`] ??
-    (code === 190 ? "Instagram signed Creator Links out. Connect Instagram again." : null) ??
+    (code === 190 ? "Instagram signed Siezto out. Connect Instagram again." : null) ??
     (typeof error.message === "string" ? `Instagram said: ${error.message}` : null) ??
     (typeof error.error_message === "string" ? `Instagram said: ${error.error_message}` : null) ??
     `Instagram answered with error ${status}.`;

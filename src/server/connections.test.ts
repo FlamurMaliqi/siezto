@@ -20,7 +20,7 @@ import { createHotel } from "./hotels";
 import { addCreatorToHotel, followLink, listCodesForHotel, listLinksForHotel, replaceCode } from "./links";
 import { decrypt } from "./secrets";
 
-const returnUrl = "https://creator-links.test/admin/connect/vayada";
+const returnUrl = "https://siezto.test/admin/connect/vayada";
 const stay = { checkIn: "2026-12-01", checkOut: "2026-12-04" };
 
 let db: Db;

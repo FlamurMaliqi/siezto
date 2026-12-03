@@ -9,7 +9,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
     <>
       <header className="creator-header">
         <Link href="/creator" className="brand">
-          Creator Links
+          Siezto
         </Link>
         <form method="post" action="/creator/sign-out" className="signed-in">
           <span>

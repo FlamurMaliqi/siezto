@@ -46,7 +46,7 @@ vi.mock("@/lib/hotel-facts", async (importOriginal) => ({
   factReaderFromEnv: () => background.reader,
 }));
 
-const baseUrl = "https://creator-links.test";
+const baseUrl = "https://siezto.test";
 let db: Db;
 let alpina: Hotel;
 let seaside: Hotel;

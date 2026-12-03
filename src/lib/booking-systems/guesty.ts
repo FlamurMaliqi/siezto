@@ -4,9 +4,9 @@ import type { BookingStatus } from "@/db/schema";
 import { BookingSystemError, type BookingUpdate, type KeyConnector, type Session } from "./connector";
 import { other } from "./other";
 
-// Everything Creator Links knows about Guesty. The facts and their sources
+// Everything Siezto knows about Guesty. The facts and their sources
 // are in docs/research/guesty.md. The hotel pastes a client ID and secret
-// from its Guesty account. Guesty can't take codes from Creator Links, so the
+// from its Guesty account. Guesty can't take codes from Siezto, so the
 // hotel makes each creator's coupon there by hand; Guesty reports the
 // bookings that use them.
 
@@ -27,14 +27,14 @@ export const guesty = {
   connector: (): KeyConnector => createGuestyConnector(),
 };
 
-// The bookings Guesty tells Creator Links about. A cancellation is an update.
+// The bookings Guesty tells Siezto about. A cancellation is an update.
 const bookingEvents = ["reservation.created.v2", "reservation.updated.v2"];
 // Tokens last 24 hours, and Guesty gives only 5 a day per client ID, so each
 // one is kept and used until a few minutes before it runs out.
 const renewEarlyMs = 5 * 60 * 1000;
 // A signed message older than this is refused, so a copied one can't be sent again later.
 const signatureMaxAgeSeconds = 5 * 60;
-// Guesty's statuses, in Creator Links' terms. Inquiries, requests not yet
+// Guesty's statuses, in Siezto's terms. Inquiries, requests not yet
 // accepted and blocked dates aren't bookings yet, so they're left out.
 const statuses = new Map<string, BookingStatus>([
   ["confirmed", "confirmed"],
@@ -177,7 +177,7 @@ export function createGuestyConnector(settings: GuestySettings = {}): KeyConnect
   // Reservations from Guesty's search, the newest state of each.
   async function search(session: Session, query: Record<string, string>) {
     const answer = await get(session, searchAnswer, "/v1/reservations-v3/search", { limit: String(pageSize), ...query });
-    // A reservation Creator Links can't read is one it can't do anything with.
+    // A reservation Siezto can't read is one it can't do anything with.
     const reservations = answer.results.flatMap((result) => {
       const reservation = reservationSchema.safeParse(result);
       return reservation.success ? [reservation.data] : [];
@@ -258,7 +258,7 @@ export function createGuestyConnector(settings: GuestySettings = {}): KeyConnect
   return {
     key: {
       instructions:
-        "In Guesty, open Integrations → Developer tools → OAuth applications, click New application, name it Creator Links, and copy its client ID and client secret.",
+        "In Guesty, open Integrations → Developer tools → OAuth applications, click New application, name it Siezto, and copy its client ID and client secret.",
       fields: [
         { name: "clientId", label: "client ID" },
         { name: "clientSecret", label: "client secret" },
@@ -269,7 +269,7 @@ export function createGuestyConnector(settings: GuestySettings = {}): KeyConnect
       // Checked first, because every login counts against Guesty's 5 a day.
       if (new URL(webhookUrl).protocol !== "https:") {
         throw new BookingSystemError(
-          "Guesty only sends updates to an https address. Set PUBLIC_BASE_URL to Creator Links' public address, then connect again.",
+          "Guesty only sends updates to an https address. Set PUBLIC_BASE_URL to Siezto's public address, then connect again.",
         );
       }
       const token = await newToken(values.clientId, values.clientSecret).catch((error: unknown) => {
@@ -388,7 +388,7 @@ function cents(amount: number | null | undefined): number {
 
 function read<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new BookingSystemError("Guesty sent an answer Creator Links doesn't understand.");
+  if (!result.success) throw new BookingSystemError("Guesty sent an answer Siezto doesn't understand.");
   return result.data;
 }
 

@@ -142,7 +142,7 @@ function listEmail(input: {
       input.link,
       `If a booking was cancelled or the guest didn't come, mark it there by ${deadline}. A marked booking costs you nothing. Everything you don't mark counts as a stay, so if everything is right, you don't need to do anything.`,
       `The bill goes out on ${formatDay(billingDay(input.month))}. The link is just for ${input.hotel.name} and works without logging in, so please don't share it.`,
-      "Creator Links",
+      "Siezto",
     ].join("\n\n"),
   };
 }

@@ -17,7 +17,7 @@ function signed(body: object, options: { secret?: string; at?: number } = {}) {
   const signature = createHmac("sha256", options.secret ?? fakeVayadaApp.webhookSecret)
     .update(`${time}.${text}`)
     .digest("hex");
-  return new Request("https://creator-links.test/webhooks/vayada", {
+  return new Request("https://siezto.test/webhooks/vayada", {
     method: "POST",
     headers: { "vayada-signature": `t=${time},v1=${signature}` },
     body: text,
@@ -44,7 +44,7 @@ describe("approval", () => {
   it("sends the hotel to Vayada's approval page with a PKCE challenge", () => {
     const { url, verifier } = createVayadaConnector(settings).approvalUrl({
       state: "s-1",
-      returnUrl: "https://creator-links.test/admin/connect/vayada",
+      returnUrl: "https://siezto.test/admin/connect/vayada",
     });
     const link = new URL(url);
 
@@ -52,7 +52,7 @@ describe("approval", () => {
     expect(Object.fromEntries(link.searchParams)).toEqual({
       response_type: "code",
       client_id: "creator-links-dev",
-      redirect_uri: "https://creator-links.test/admin/connect/vayada",
+      redirect_uri: "https://siezto.test/admin/connect/vayada",
       scope: "promo_codes bookings",
       state: "s-1",
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
@@ -62,7 +62,7 @@ describe("approval", () => {
 
   it("turns the approval into credentials and learns which hotel it is", async () => {
     const { fake, connector } = pretendVayada();
-    const returnUrl = "https://creator-links.test/admin/connect/vayada";
+    const returnUrl = "https://siezto.test/admin/connect/vayada";
     const { url, verifier } = connector.approvalUrl({ state: "s-1", returnUrl });
     const back = new URL(fake.approve(url));
 
@@ -78,12 +78,12 @@ describe("approval", () => {
 
   it("refuses an approval with the wrong verifier", async () => {
     const { fake, connector } = pretendVayada();
-    const returnUrl = "https://creator-links.test/admin/connect/vayada";
+    const returnUrl = "https://siezto.test/admin/connect/vayada";
     const { url } = connector.approvalUrl({ state: "s-1", returnUrl });
     const code = new URL(fake.approve(url)).searchParams.get("code") ?? "";
 
     await expect(connector.finishApproval({ code, verifier: "someone-else", returnUrl })).rejects.toThrow(
-      "Vayada refused Creator Links for this hotel. Connect it again.",
+      "Vayada refused Siezto for this hotel. Connect it again.",
     );
   });
 });
@@ -131,7 +131,7 @@ describe("booking updates", () => {
     expect(await connector.readEvent(signed(event, { at: Date.now() - 6 * 60 * 1000 }))).toBeNull();
     expect(
       await connector.readEvent(
-        new Request("https://creator-links.test/webhooks/vayada", { method: "POST", body: JSON.stringify(event) }),
+        new Request("https://siezto.test/webhooks/vayada", { method: "POST", body: JSON.stringify(event) }),
       ),
     ).toBeNull();
   });

@@ -21,7 +21,7 @@ let db: Db;
 let pretend: ReturnType<typeof pretendGuesty>;
 let hotelId: string;
 
-const webhookUrl = (hotel: string) => `https://creator-links.test/webhooks/guesty/${hotel}`;
+const webhookUrl = (hotel: string) => `https://siezto.test/webhooks/guesty/${hotel}`;
 
 // What pasting the key on the hotel's page does.
 function connect(values: Record<string, string> = fakeGuestyKey, url = webhookUrl(hotelId)) {
@@ -79,7 +79,7 @@ describe("connecting", () => {
     expect(credentials).toMatchObject({ ...fakeGuestyKey, webhookSecret: pretend.fake.state.webhooks[0].secret });
     // One login, kept for the next calls.
     expect(pretend.fake.state.tokenRequests).toHaveLength(1);
-    // The owner makes the codes in Guesty; Creator Links can't.
+    // The owner makes the codes in Guesty; Siezto can't.
     expect(await listLinksForHotel(db, hotelId)).toMatchObject([{ code: "MIA10", codeSent: false }]);
   });
 

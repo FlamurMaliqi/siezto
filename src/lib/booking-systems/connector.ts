@@ -1,11 +1,11 @@
 import type { BookingStatus } from "@/db/schema";
 
-// What every booking system Creator Links connects to has to do: let a hotel
+// What every booking system Siezto connects to has to do: let a hotel
 // connect once, make and retire codes where it can, and report the bookings
-// that used them. Creator Links only talks to booking systems through this, so
+// that used them. Siezto only talks to booking systems through this, so
 // Mews and the others can plug in the same way Vayada does.
 
-// A booking as the booking system reports it, in Creator Links' terms.
+// A booking as the booking system reports it, in Siezto's terms.
 export type BookingUpdate = {
   // The booking system's id and reference for the booking.
   bookingId: string;
@@ -15,7 +15,7 @@ export type BookingUpdate = {
   status: BookingStatus;
   // The code the booking used, or null when it was taken off the booking.
   // Left out when this update doesn't say: then the booking keeps the code
-  // Creator Links knows, and a booking Creator Links doesn't have yet is skipped.
+  // Siezto knows, and a booking Siezto doesn't have yet is skipped.
   code?: string | null;
   checkIn: string;
   checkOut: string;
@@ -25,16 +25,16 @@ export type BookingUpdate = {
   extrasCents: number;
 };
 
-// A message from the booking system to Creator Links' webhook address. A
+// A message from the booking system to Siezto's webhook address. A
 // message sent to a hotel's own address doesn't need to say which hotel.
 export type BookingSystemEvent =
   | { type: "booking"; eventId: string; externalHotelId?: string; booking: BookingUpdate }
   | { type: "disconnected"; eventId: string; externalHotelId?: string }
-  // Anything Creator Links doesn't use.
+  // Anything Siezto doesn't use.
   | { type: "other" };
 
 // What lets the connector act for one hotel. Only the connector reads the
-// credentials; Creator Links stores them encrypted, and stores them again
+// credentials; Siezto stores them encrypted, and stores them again
 // when the connector renews them.
 export type Session = {
   credentials: string;
@@ -57,13 +57,13 @@ type ConnectorBase = {
   // come from the booking system. A message sent to a hotel's own address
   // comes with that hotel's session, to check it and to look things up.
   readEvent(request: Request, session?: Session): Promise<BookingSystemEvent | null>;
-  // Every booking with Creator Links' codes that changed since then.
+  // Every booking with Siezto's codes that changed since then.
   bookingsChangedSince(session: Session, since: Date): Promise<BookingUpdate[]>;
 };
 
-// The hotel approves Creator Links on the booking system's own page.
+// The hotel approves Siezto on the booking system's own page.
 export type ApprovalConnector = ConnectorBase & {
-  // Where to send the hotel to approve Creator Links. The verifier is kept
+  // Where to send the hotel to approve Siezto. The verifier is kept
   // until the hotel comes back to `returnUrl`.
   approvalUrl(input: { state: string; returnUrl: string }): { url: string; verifier: string };
   // After the hotel approved: which hotel it is, and the credentials to keep.
@@ -100,7 +100,7 @@ export function connectsWithKey(connector: Connector): connector is KeyConnector
   return "connectWithKey" in connector;
 }
 
-// Whether Creator Links makes and retires the codes in the booking system,
+// Whether Siezto makes and retires the codes in the booking system,
 // or the hotel does it there by hand.
 export function makesCodes(connector: Connector): connector is Connector & MakesCodes {
   return connector.createCode !== undefined && connector.retireCode !== undefined;

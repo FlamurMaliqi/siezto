@@ -12,7 +12,7 @@ export default async function SignInLinkPage({ params }: { params: Promise<{ tok
   return (
     <main>
       <header className="hotel-header">
-        <strong>Creator Links</strong>
+        <strong>Siezto</strong>
       </header>
       {found ? (
         <>

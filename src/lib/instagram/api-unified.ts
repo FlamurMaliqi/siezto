@@ -14,7 +14,7 @@ import { type Instagram, InstagramError } from "./instagram";
 // The Instagram API with Unified Login, the setup Meta gives new apps, as
 // docs/research/instagram.md ("Unified Login, for a new app") describes it.
 // The creator logs in with Instagram or Facebook in Meta's dialog, picks a
-// business portfolio and the Instagram account to share, and Creator Links
+// business portfolio and the Instagram account to share, and Siezto
 // gets a token for that portfolio. Every call goes to graph.facebook.com
 // with the account's id in the path: with this token, /me is Meta's
 // "business integration system user", not the Instagram account.
@@ -88,14 +88,14 @@ export function createUnifiedLoginApi(settings: UnifiedLoginSettings): Instagram
       if (checked?.is_valid === false) throw new InstagramError("Meta's sign-in didn't work. Please try again.");
       const granted = Array.isArray(checked?.scopes) ? checked.scopes.map(String) : null;
       if (granted && unifiedScopes.some((scope) => !granted.includes(scope))) {
-        throw new InstagramError("Please allow everything Creator Links asks for: it needs your messages and comments to answer.");
+        throw new InstagramError("Please allow everything Siezto asks for: it needs your messages and comments to answer.");
       }
 
       const me = await call(graph(`${graphVersion}/me`, { fields: "id,client_business_id", access_token: token }));
       const assigned = await call(graph(`${graphVersion}/me/assigned_instagram_accounts`, { fields: "id,username", access_token: token }));
       const accounts = (Array.isArray(assigned.data) ? assigned.data.map(record) : []).filter((account) => account?.id !== undefined);
       if (accounts.length === 0) {
-        throw new InstagramError("Meta didn't share an Instagram account with Creator Links. Connect again and pick your Instagram account.");
+        throw new InstagramError("Meta didn't share an Instagram account with Siezto. Connect again and pick your Instagram account.");
       }
       if (accounts.length > 1) {
         throw new InstagramError(
@@ -119,7 +119,7 @@ export function createUnifiedLoginApi(settings: UnifiedLoginSettings): Instagram
     },
 
     // No refresh: renewing a system-user token needs the business_management
-    // permission, which Creator Links doesn't ask for. The configuration
+    // permission, which Siezto doesn't ask for. The configuration
     // should give tokens that never run out.
 
     async recentPosts({ token, instagramId }) {

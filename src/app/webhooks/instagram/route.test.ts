@@ -6,7 +6,7 @@ import { GET, POST } from "./route";
 
 beforeAll(() => {
   process.env.PGLITE_DIR = "memory://";
-  process.env.PUBLIC_BASE_URL = "https://creator-links.test";
+  process.env.PUBLIC_BASE_URL = "https://siezto.test";
   process.env.INSTAGRAM_LOGIN = "instagram";
   process.env.INSTAGRAM_APP_ID = "app";
   process.env.INSTAGRAM_APP_SECRET = "secret";

@@ -48,7 +48,7 @@ async function hotelWithCopies(name: string) {
 }
 
 // The hotel's booking system copies an email to the hotel's address, and
-// Creator Links fetches it.
+// Siezto fetches it.
 async function copy(sample: SampleEmail, to: { address: string }) {
   postmark.fake.receive(sample, to.address);
   return fetchEmails(db, postmark.mailbox, ai.reader);

@@ -21,12 +21,12 @@ async function connected() {
   const { fake, connector } = pretend();
   const { credentials } = await connector.connectWithKey({
     values: fakeHostawayAccount,
-    webhookUrl: "https://creator-links.test/webhooks/hostaway/h-1",
+    webhookUrl: "https://siezto.test/webhooks/hostaway/h-1",
   });
   const session: Session = { credentials, save: async () => {} };
   const { login, password } = JSON.parse(credentials);
   const webhook = (body: object) =>
-    new Request("https://creator-links.test/webhooks/hostaway/h-1", {
+    new Request("https://siezto.test/webhooks/hostaway/h-1", {
       method: "POST",
       headers: { authorization: `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}` },
       body: JSON.stringify(body),

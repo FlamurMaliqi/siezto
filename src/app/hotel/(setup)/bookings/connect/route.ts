@@ -6,7 +6,7 @@ import { hotelConnectReturnUrl, hotelWebhookUrl } from "@/server/public-url";
 import { fromThisSite, hotelFromRequest, readForm, refused, seeOther } from "../../../session";
 
 // Connects the hotel's booking system: with the key the hotel pasted, or by
-// sending it to the booking system's page to approve Creator Links.
+// sending it to the booking system's page to approve Siezto.
 export async function POST(request: NextRequest) {
   if (!fromThisSite(request)) return refused();
   const signedIn = await hotelFromRequest(request);

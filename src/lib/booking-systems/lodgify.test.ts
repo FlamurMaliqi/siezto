@@ -18,7 +18,7 @@ let db: Db;
 let pretend: ReturnType<typeof pretendLodgify>;
 let hotelId: string;
 
-const webhookUrl = (hotel: string) => `https://creator-links.test/webhooks/lodgify/${hotel}`;
+const webhookUrl = (hotel: string) => `https://siezto.test/webhooks/lodgify/${hotel}`;
 
 // What pasting the key on the hotel's page does.
 function connect(apiKey = fakeLodgifyKey) {
@@ -71,7 +71,7 @@ describe("connecting", () => {
     const [row] = await db.select({ credentials: connections.credentials }).from(connections);
     expect(row.credentials).not.toContain(fakeLodgifyKey);
     expect(JSON.parse(decrypt(row.credentials ?? ""))).toMatchObject({ apiKey: fakeLodgifyKey });
-    // The owner makes the codes in Lodgify; Creator Links can't.
+    // The owner makes the codes in Lodgify; Siezto can't.
     expect(await listLinksForHotel(db, hotelId)).toMatchObject([{ code: "MIA10", codeSent: false }]);
   });
 

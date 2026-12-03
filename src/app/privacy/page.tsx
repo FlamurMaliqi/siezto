@@ -3,11 +3,11 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { getDeletion, keepTextsDays } from "@/server/instagram";
 
-export const metadata: Metadata = { title: "Privacy · Creator Links" };
+export const metadata: Metadata = { title: "Privacy · Siezto" };
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 
-// Creator Links' privacy page, in plain English. Meta needs it for the
+// Siezto's privacy page, in plain English. Meta needs it for the
 // Instagram app, and links people to it with ?deletion=<code> after a
 // data-deletion request.
 export default async function PrivacyPage({
@@ -25,7 +25,7 @@ export default async function PrivacyPage({
   return (
     <main className="creator-page privacy">
       <h1>Privacy</h1>
-      <p className="note">Creator Links (a working name) · Last changed 30 November 2026</p>
+      <p className="note">Siezto · Last changed 3 December 2026</p>
 
       {typeof deletion === "string" && (
         <section className="card" aria-live="polite">
@@ -42,7 +42,7 @@ export default async function PrivacyPage({
       )}
 
       <p>
-        Creator Links helps travel creators earn a commission when their followers book a hotel on the hotel&apos;s own
+        Siezto helps travel creators earn a commission when their followers book a hotel on the hotel&apos;s own
         website. Creators can let an assistant answer their followers&apos; questions about those hotels on Instagram.
         This page says what we keep, why, for how long, and how to have it deleted.
       </p>
@@ -80,7 +80,7 @@ export default async function PrivacyPage({
 
       <h2>Who else sees it</h2>
       <ul className="how">
-        <li>The creator sees their own followers&apos; questions and the answers, on their Creator Links page.</li>
+        <li>The creator sees their own followers&apos; questions and the answers, on their Siezto page.</li>
         <li>Instagram (Meta) carries the messages, as with any message on Instagram.</li>
         <li>
           Anthropic&apos;s AI, Claude, reads a follower&apos;s question and the hotel&apos;s details to write the answer.
@@ -103,7 +103,7 @@ export default async function PrivacyPage({
       <h2>How to have it deleted</h2>
       <ul className="how">
         <li>
-          <strong>Creators:</strong> disconnect Instagram on your Instagram page with us, or remove Creator Links in
+          <strong>Creators:</strong> disconnect Instagram on your Instagram page with us, or remove Siezto in
           Instagram (Settings, then Website permissions, then Apps and websites) or in your Meta business settings
           (Integrations, then Connected apps), and ask for your data to be deleted.
           We then delete your account&apos;s posts, messages and numbers with us, and give you a code to check it here.

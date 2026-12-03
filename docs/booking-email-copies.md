@@ -1,6 +1,6 @@
 # Booking email copies (CRE-10)
 
-Built on 2026-11-19, after Flamur's go. Hotels on booking systems Creator Links can't connect to (the "Other booking system" choice) copy their booking emails to an address of ours. Creator Links reads each email with AI and records the bookings that used one of the hotel's creator codes. It works today with made-up emails and pretend services; it needs a Postmark account, an Anthropic API key and real sample emails before a real hotel uses it.
+Built on 2026-11-19, after Flamur's go. Hotels on booking systems Siezto can't connect to (the "Other booking system" choice) copy their booking emails to an address of ours. Siezto reads each email with AI and records the bookings that used one of the hotel's creator codes. It works today with made-up emails and pretend services; it needs a Postmark account, an Anthropic API key and real sample emails before a real hotel uses it.
 
 ## How a hotel sets it up
 

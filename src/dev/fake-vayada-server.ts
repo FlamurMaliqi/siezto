@@ -2,11 +2,11 @@ import { createServer } from "node:http";
 import { createFakeVayada } from "./fake-vayada";
 
 // Runs the pretend Vayada on a laptop: `npm run fake-vayada`, next to
-// `npm run dev`. .env.development already points Creator Links at it.
+// `npm run dev`. .env.development already points Siezto at it.
 const port = Number(process.env.PORT ?? 4100);
 const baseUrl = `http://localhost:${port}`;
-const creatorLinksUrl = (process.env.CREATOR_LINKS_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-const webhookUrl = `${creatorLinksUrl}/webhooks/vayada`;
+const sieztoUrl = (process.env.SIEZTO_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+const webhookUrl = `${sieztoUrl}/webhooks/vayada`;
 
 const fake = createFakeVayada({ baseUrl, webhookUrl, deliver: (request) => fetch(request) });
 

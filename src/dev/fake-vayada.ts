@@ -1,13 +1,13 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
 // A pretend Vayada that follows docs/vayada-contract.md, to build and test
-// Creator Links before Vayada's side exists. It keeps one hotel in memory,
-// with the codes Creator Links made there and a booking page that takes
+// Siezto before Vayada's side exists. It keeps one hotel in memory,
+// with the codes Siezto made there and a booking page that takes
 // them. Its own page (/) cancels, changes and checks out bookings, and sends
-// Creator Links the updates. `npm run fake-vayada` runs it on a laptop;
+// Siezto the updates. `npm run fake-vayada` runs it on a laptop;
 // tests call `handle` directly.
 
-// Creator Links' pretend partner app. Only for this fake, never for a real Vayada.
+// Siezto's pretend partner app. Only for this fake, never for a real Vayada.
 export const fakeVayadaApp = {
   clientId: "creator-links-dev",
   clientSecret: "fake-client-secret",
@@ -17,12 +17,12 @@ export const fakeVayadaApp = {
 export type FakeVayadaOptions = {
   // Where the fake runs, like http://localhost:4100. Also the hotel's booking page.
   baseUrl: string;
-  // Where Creator Links takes in booking updates.
+  // Where Siezto takes in booking updates.
   webhookUrl: string;
-  // Sends one update. The server uses fetch; tests hand it straight to Creator Links.
+  // Sends one update. The server uses fetch; tests hand it straight to Siezto.
   deliver: (request: Request) => Promise<Response>;
   now?: () => number;
-  // Bookings per page when Creator Links catches up.
+  // Bookings per page when Siezto catches up.
   pageSize?: number;
 };
 
@@ -212,7 +212,7 @@ export function createFakeVayada(options: FakeVayadaOptions) {
     return booking;
   }
 
-  // The hotel disconnects Creator Links, or Creator Links revokes its access.
+  // The hotel disconnects Siezto, or Siezto revokes its access.
   async function disconnect() {
     if (!state.connected) return;
     state.connected = false;
@@ -222,7 +222,7 @@ export function createFakeVayada(options: FakeVayadaOptions) {
     await send("connection.revoked");
   }
 
-  // A code the hotel made on its Promos page, not through Creator Links.
+  // A code the hotel made on its Promos page, not through Siezto.
   function addCodeByHand(text: string, percent: number) {
     const code = newCode({ code: text.toUpperCase(), discountType: "percentage", discountValue: String(percent), maxUses: 100 });
     state.codes.push(code);
@@ -436,9 +436,9 @@ export function createFakeVayada(options: FakeVayadaOptions) {
       .map((name) => `<input type="hidden" name="${name}" value="${escape(params.get(name) ?? "")}">`)
       .join("");
     return page(
-      "Allow Creator Links?",
+      "Allow Siezto?",
       `<p>You're signed in to ${escape(hotel.name)}'s admin (pretend).</p>
-      <p><strong>Allow Creator Links to make discount codes and see the bookings that use them?</strong></p>
+      <p><strong>Allow Siezto to make discount codes and see the bookings that use them?</strong></p>
       <form method="post">${hidden}
         <button name="answer" value="allow">Allow</button> <button name="answer" value="deny">Cancel</button>
       </form>`,
@@ -471,7 +471,7 @@ export function createFakeVayada(options: FakeVayadaOptions) {
     const codeRows = state.codes
       .map(
         (c) =>
-          `<tr><td>${escape(c.code)}</td><td>${escape(c.discountValue)}${c.discountType === "percentage" ? "%" : ` ${hotel.currency}`}</td><td>${c.currentUses} of ${c.maxUses}</td><td>${c.status}</td><td>${partnerCodeIds.has(c.promoCodeId) ? "Managed by Creator Links" : "By hand"}</td></tr>`,
+          `<tr><td>${escape(c.code)}</td><td>${escape(c.discountValue)}${c.discountType === "percentage" ? "%" : ` ${hotel.currency}`}</td><td>${c.currentUses} of ${c.maxUses}</td><td>${c.status}</td><td>${partnerCodeIds.has(c.promoCodeId) ? "Managed by Siezto" : "By hand"}</td></tr>`,
       )
       .join("");
     const bookingRows = state.bookings
@@ -489,14 +489,14 @@ export function createFakeVayada(options: FakeVayadaOptions) {
     return page(
       `Pretend Vayada: ${hotel.name}`,
       `${booked ? `<p><strong>Booked ${escape(booked)}.</strong></p>` : ""}
-      <p>Creator Links is ${state.connected ? "connected" : "not connected"}.
-        ${state.connected ? `<form method="post" action="/disconnect"><button>Disconnect Creator Links</button></form>` : ""}</p>
+      <p>Siezto is ${state.connected ? "connected" : "not connected"}.
+        ${state.connected ? `<form method="post" action="/disconnect"><button>Disconnect Siezto</button></form>` : ""}</p>
       <p>Book like a guest: open a creator's link, or <a href="/book">the booking page</a>.</p>
       <h2>Promo codes</h2>
       <table><tr><th>Code</th><th>Discount</th><th>Uses</th><th>Status</th><th>Made</th></tr>${codeRows}</table>
       <h2>Bookings</h2>
       <table><tr><th>Reference</th><th>Code</th><th>Stay</th><th>Total</th><th>Status</th><th>Version</th><th>Reported</th><th></th></tr>${bookingRows}</table>
-      <h2>Booking updates sent to Creator Links</h2>
+      <h2>Booking updates sent to Siezto</h2>
       <form method="post" action="/lose-updates"><button>${state.losingUpdates ? "Stop losing updates" : "Lose the next updates"}</button></form>
       <ul>${sentRows}</ul>`,
     );

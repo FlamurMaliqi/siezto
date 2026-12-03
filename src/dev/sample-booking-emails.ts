@@ -204,7 +204,7 @@ Grand Total: $801.60 USD`,
   },
 };
 
-// A booking without a creator's code, which Creator Links ignores.
+// A booking without a creator's code, which Siezto ignores.
 export const cloudbedsWithoutCode: SampleEmail = {
   from: "Seehof Lodge <reservations@example-cloudbeds.com>",
   guest: "dana.ross@example.com",

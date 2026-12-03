@@ -36,7 +36,7 @@ export function seeOther(path: string, error?: string): NextResponse {
 }
 
 export function refused(): NextResponse {
-  return new NextResponse("This form has to be sent from Creator Links' own pages.", { status: 403 });
+  return new NextResponse("This form has to be sent from Siezto's own pages.", { status: 403 });
 }
 
 export async function readForm(request: NextRequest): Promise<(name: string) => string> {

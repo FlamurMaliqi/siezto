@@ -1,4 +1,4 @@
-// Any booking system Creator Links can't connect to. The codes are made there
+// Any booking system Siezto can't connect to. The codes are made there
 // by hand, and the bookings that use them are typed into the admin. If the
 // booking page's address has {code} in it, like
 // https://hotel-alpina.ch/book?promo={code}, the creator's link fills the code

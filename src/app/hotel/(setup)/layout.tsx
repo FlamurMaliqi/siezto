@@ -9,7 +9,7 @@ export default async function SetupLayout({ children }: { children: ReactNode })
     <>
       <header className="hotel-header">
         <Link href="/hotel" className="brand">
-          Creator Links
+          Siezto
         </Link>
         <form method="post" action="/hotel/sign-out" className="signed-in">
           <span>

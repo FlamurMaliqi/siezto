@@ -15,7 +15,7 @@ import {
 } from "./hotel-sign-in";
 import { createHotel } from "./hotels";
 
-const baseUrl = "https://creator-links.test";
+const baseUrl = "https://siezto.test";
 const minutes = (count: number) => count * 60_000;
 let db: Db;
 let alpinaId: string;
@@ -56,7 +56,7 @@ describe("inviting", () => {
     await invite(" Reservations@Hotel-Alpina.ch ");
 
     const email = await newestEmail("reservations@hotel-alpina.ch");
-    expect(email.subject).toBe("Set up Creator Links for Hotel Alpina");
+    expect(email.subject).toBe("Set up Siezto for Hotel Alpina");
     expect(email.text).toContain(`${baseUrl}/hotel/sign-in/link/${email.link}`);
     expect(email.link).toHaveLength(43);
     expect(email.code).toMatch(/^\d{6}$/);
@@ -98,7 +98,7 @@ describe("signing in", () => {
     await invite("reservations@hotel-alpina.ch");
     await ask("reservations@hotel-alpina.ch");
     const { code, subject } = await newestEmail("reservations@hotel-alpina.ch");
-    expect(subject).toBe("Sign in to Creator Links");
+    expect(subject).toBe("Sign in to Siezto");
 
     const token = await signInWithCode(db, { email: "Reservations@hotel-alpina.ch", code });
     expect(await signedInHotel(db, token ?? "")).toMatchObject({ hotelId: alpinaId });

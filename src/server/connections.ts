@@ -23,7 +23,7 @@ import { decrypt, encrypt } from "./secrets";
 // src/lib/booking-systems/. A hotel connects either on the booking system's
 // approval page or by pasting a key from it.
 
-// How long the hotel has to approve Creator Links on the booking system's page.
+// How long the hotel has to approve Siezto on the booking system's page.
 const approvalTimeMs = 30 * 60 * 1000;
 // Catching up asks for a little more than the gap, in case the clocks differ.
 const catchUpOverlapMs = 10 * 60 * 1000;
@@ -51,7 +51,7 @@ export async function listConnectedHotels(db: Db) {
     .where(isNull(connections.disconnectedAt));
 }
 
-// Connecting, step 1: where to send the hotel to approve Creator Links.
+// Connecting, step 1: where to send the hotel to approve Siezto.
 export async function startConnecting(db: Db, connector: ApprovalConnector, input: { hotelId: string; returnUrl: string }) {
   const state = randomBytes(24).toString("base64url");
   const { url, verifier } = connector.approvalUrl({ state, returnUrl: input.returnUrl });
@@ -84,7 +84,7 @@ export async function completeConnection(
     if (!isUniqueViolation(error)) throw error;
     // The new credentials are dropped, not revoked: revoking would disconnect
     // the Vayada hotel from the other hotel too.
-    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Creator Links.`);
+    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Siezto.`);
   }
 }
 
@@ -115,7 +115,7 @@ export async function connectWithKey(
       .catch((problem: unknown) => {
         if (!(problem instanceof BookingSystemError)) throw problem;
       });
-    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Creator Links.`);
+    throw new InputError(`${connected.hotel.name} is already connected to another hotel in Siezto.`);
   }
 }
 
@@ -208,7 +208,7 @@ export async function sendCodes(db: Db, connector: Connector, hotelId: string): 
   return [...problems];
 }
 
-// Disconnects the hotel from Creator Links' side. The codes Creator Links
+// Disconnects the hotel from Siezto's side. The codes Siezto
 // made stop working first, so no guest gets a discount without a commission
 // behind it. Codes the hotel made by hand, it retires there by hand.
 export async function disconnectHotel(db: Db, connector: Connector, hotelId: string) {
@@ -350,7 +350,7 @@ async function markDisconnected(db: Db, hotelId: string) {
     .update(connections)
     .set({ disconnectedAt: new Date(), credentials: null })
     .where(and(eq(connections.hotelId, hotelId), isNull(connections.disconnectedAt)));
-  // The codes aren't Creator Links' to manage there anymore.
+  // The codes aren't Siezto's to manage there anymore.
   await db
     .update(codes)
     .set({ externalRetiredAt: new Date() })

@@ -9,13 +9,13 @@ import { pretendPicture } from "./pretend-picture";
 // - the Instagram API with Unified Login: Facebook's login dialog with the
 //   business portfolio and Instagram account step, graph.facebook.com, and
 //   the account's id in the path.
-// It plays both at once: Creator Links uses whichever INSTAGRAM_LOGIN says,
+// It plays both at once: Siezto uses whichever INSTAGRAM_LOGIN says,
 // and the webhooks follow the way the creator connected last, in that
 // setup's format and signed with its secret.
 // It keeps one creator's account in memory: its posts and stories, the
 // followers who write to it, the approval, tokens, and every message sent.
 // Its own page (/) acts as a follower: comment on a post, send a message,
-// reply to a story, share a post. Each one sends Creator Links a signed
+// reply to a story, share a post. Each one sends Siezto a signed
 // webhook, just like Instagram. `npm run fake-instagram` runs it on a
 // laptop; tests call it directly.
 
@@ -37,10 +37,10 @@ export const fakeMetaApp = {
 export const graphVersion = "v27.0";
 
 export type FakeInstagramOptions = {
-  // Sends a webhook or a callback to Creator Links. The server uses fetch;
+  // Sends a webhook or a callback to Siezto. The server uses fetch;
   // tests hand it straight to the route.
   deliver: (request: Request) => Promise<Response>;
-  // Where Creator Links runs, and where this pretend Instagram runs.
+  // Where Siezto runs, and where this pretend Instagram runs.
   appUrl: string;
   selfUrl: string;
   now?: () => number;
@@ -104,7 +104,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     ],
     comments: [] as { id: string; postId: string; followerId: string; text: string; at: number; privateReplies: number }[],
     chats: new Map<string, FakeChatLine[]>(),
-    // What Creator Links sent through the API, newest first.
+    // What Siezto sent through the API, newest first.
     sent: [] as { to: string; text: string; mid: string; at: number; error?: string }[],
     webhooks: [] as { what: string; result: string }[],
   };
@@ -123,7 +123,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     return lines;
   };
 
-  // A signed webhook to Creator Links, as Instagram sends it. Unified Login's
+  // A signed webhook to Siezto, as Instagram sends it. Unified Login's
   // come in Facebook Login for Business's format: wrapped in a list, times
   // in seconds, and signed with the Meta app's secret.
   async function webhook(what: string, entry: Record<string, unknown>) {
@@ -218,7 +218,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
       await messageWebhook("creator's own reply", account.instagramId, followerId, { mid, text, is_echo: true }, now());
       return mid;
     },
-    // The creator removes Creator Links in Meta's settings and asks for
+    // The creator removes Siezto in Meta's settings and asks for
     // their data to be deleted: Meta's two callbacks.
     async removeApp() {
       const userId = unified() ? account.systemUserId : account.appUserId;
@@ -365,7 +365,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
         data: {
           app_id: fakeMetaApp.appId,
           type: "SYSTEM_USER",
-          application: "Creator Links",
+          application: "Siezto",
           is_valid: known !== undefined && known.expiresAt > now(),
           expires_at: known && Number.isFinite(known.expiresAt) ? Math.floor(known.expiresAt / 1000) : 0,
           scopes: unifiedPermissions,
@@ -376,7 +376,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     return null;
   }
 
-  // A message, or the private reply to a comment, from Creator Links.
+  // A message, or the private reply to a comment, from Siezto.
   async function sendMessage(request: Request): Promise<Response> {
     const body = (await request.json()) as { recipient?: { id?: string; comment_id?: string }; message?: { text?: string } };
     const text = body.message?.text ?? "";
@@ -530,9 +530,9 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     const hidden = ["redirect_uri", "state"].map((name) => `<input type="hidden" name="${name}" value="${escape(params.get(name) ?? "")}">`).join("");
     return page(`
       <section class="card">
-        <p><strong>Creator Links</strong> would like to:</p>
+        <p><strong>Siezto</strong> would like to:</p>
         <ul>${scopes.map((scope) => `<li>${escape(scopeLabels[scope] ?? scope)}</li>`).join("")}</ul>
-        <p class="note">Signed in as @${account.username}. You can remove Creator Links in Settings at any time.</p>
+        <p class="note">Signed in as @${account.username}. You can remove Siezto in Settings at any time.</p>
         <form method="post" action="/oauth/authorize" class="buttons">${hidden}
           <button name="choice" value="cancel">Cancel</button>
           <button name="choice" value="allow" class="primary">Allow</button>
@@ -561,7 +561,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     return page(
       `
       <form method="post" action="/dialog/oauth" class="dialog">${hidden}
-        <p class="lead"><strong>Creator Links</strong> wants to connect to your Instagram account.</p>
+        <p class="lead"><strong>Siezto</strong> wants to connect to your Instagram account.</p>
         <section class="card">
           <h2>1. Log in</h2>
           <label class="choice"><input type="radio" name="login_with" value="instagram" checked> <span>Continue with Instagram<span class="note"> as @${account.username}</span></span></label>
@@ -570,16 +570,16 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
         <section class="card">
           <h2>2. Business portfolio</h2>
           <select name="business" aria-label="Business portfolio"><option value="${account.businessId}">${escape(account.businessName)}</option></select>
-          <p class="note">The access Creator Links gets belongs to this portfolio.</p>
+          <p class="note">The access Siezto gets belongs to this portfolio.</p>
         </section>
         <section class="card">
           <h2>3. Instagram accounts to share</h2>
           ${accounts}
         </section>
         <section class="card">
-          <h2>4. Creator Links would like to</h2>
+          <h2>4. Siezto would like to</h2>
           <ul>${unifiedPermissions.map((p) => `<li>${escape(scopeLabels[p] ?? p)}</li>`).join("")}</ul>
-          <p class="note">Allow access to messages is on for @${account.username}. You can remove Creator Links in your business settings at any time.</p>
+          <p class="note">Allow access to messages is on for @${account.username}. You can remove Siezto in your business settings at any time.</p>
         </section>
         <div class="buttons">
           <button name="choice" value="cancel">Cancel</button>
@@ -600,7 +600,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
     const lines = (state.chats.get(as.id) ?? [])
       .map(
         (line) =>
-          `<li class="${line.from}"><span class="who">${line.from === "follower" ? `@${escape(as.username)}` : `@${account.username}${line.byApp ? " (sent by Creator Links)" : ""}`}</span>${escape(line.text)}</li>`,
+          `<li class="${line.from}"><span class="who">${line.from === "follower" ? `@${escape(as.username)}` : `@${account.username}${line.byApp ? " (sent by Siezto)" : ""}`}</span>${escape(line.text)}</li>`,
       )
       .join("");
     const comments = state.comments
@@ -642,7 +642,7 @@ export function createFakeInstagram(options: FakeInstagramOptions) {
         <button>Send as @${account.username}</button></form>
       <div class="buttons">
         <form method="post" action="/act/messages-off"><input type="hidden" name="follower" value="${as.id}"><button>${state.messagesOff ? "Allow access to messages again" : "Turn off access to messages"}</button></form>
-        <form method="post" action="/act/remove-app"><input type="hidden" name="follower" value="${as.id}"><button>Remove Creator Links and delete its data</button></form>
+        <form method="post" action="/act/remove-app"><input type="hidden" name="follower" value="${as.id}"><button>Remove Siezto and delete its data</button></form>
       </div>
       <p class="note">Connected${how}: ${state.approved ? `yes, subscribed to ${escape(state.subscribedFields.join(", ") || "nothing")}` : "no"} · Webhooks go to ${escape(appUrl)}/webhooks/instagram</p>
       ${sentRows ? `<h2>Webhooks sent</h2><ul class="note">${sentRows}</ul>` : ""}`);

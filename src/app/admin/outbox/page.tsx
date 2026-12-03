@@ -12,7 +12,7 @@ export default async function OutboxPage() {
     <main>
       <h1>Outbox</h1>
       <p className="note">
-        The emails Creator Links sent. For now none really go out, since no email service is set up yet: they wait
+        The emails Siezto sent. For now none really go out, since no email service is set up yet: they wait
         here. To send one, copy it into an email by hand.
       </p>
       {emails.length === 0 ? (

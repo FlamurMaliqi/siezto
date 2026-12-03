@@ -22,7 +22,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       </p>
       <h1>Invoice {invoice.number}</h1>
       <p>
-        To {invoice.hotelName}, from Creator Links, on {dayFormat.format(invoice.createdAt)}: the commission on stays booked
+        To {invoice.hotelName}, from Siezto, on {dayFormat.format(invoice.createdAt)}: the commission on stays booked
         with creators&apos; codes, approved by the end of {formatMonth(invoice.month)}.
       </p>
       <p className="note">

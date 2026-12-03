@@ -37,11 +37,11 @@ export async function saveBookingSystem(
   if (!hotel) throw new InputError("That hotel doesn't exist.");
   const engine = input.engine === null ? null : systemById(input.engine);
   if (input.engine !== null && !engine) throw new InputError("Pick your booking system from the list.");
-  // Creator Links connects to some booking systems by the same name; the
+  // Siezto connects to some booking systems by the same name; the
   // rest are "other", with codes made by hand.
   const bookingSystem = engine && isBookingSystem(engine.id) ? engine.id : "other";
 
-  // Creator Links' own booking link for a system it connects to knows
+  // Siezto's own booking link for a system it connects to knows
   // where the code goes; for the rest, {code} in the address says it.
   const found = input.found?.engine === input.engine ? input.found : null;
   const bookingPage = webAddress(bookingSystem === "other" ? (found?.pageWithCode ?? found?.page) : found?.page);
@@ -49,7 +49,7 @@ export async function saveBookingSystem(
   const connection = await getConnection(db, hotel.id);
   if (connection && !connection.disconnectedAt && bookingSystem !== hotel.bookingSystem) {
     throw new InputError(
-      `You're connected to ${bookingSystems[hotel.bookingSystem]?.label ?? hotel.bookingSystem}, so this can't change here. Ask Creator Links to change it.`,
+      `You're connected to ${bookingSystems[hotel.bookingSystem]?.label ?? hotel.bookingSystem}, so this can't change here. Ask Siezto to change it.`,
     );
   }
 
@@ -65,7 +65,7 @@ export async function saveBookingSystem(
     .where(eq(hotels.id, hotel.id));
 
   // Booking systems that copy booking emails get the hotel's own address.
-  // Copies the admin turned on for another system stay, unless Creator Links
+  // Copies the admin turned on for another system stay, unless Siezto
   // now connects to the hotel's booking system.
   if (engine?.connects === "email-copies") await turnOnEmailCopies(db, hotel.id);
   else if (bookingSystem !== "other") await turnOffEmailCopies(db, hotel.id);
@@ -93,13 +93,13 @@ export function systemLabel(hotel: Hotel): string | null {
   return connects(hotel.bookingSystem) ? bookingSystems[hotel.bookingSystem].label : null;
 }
 
-// How the hotel tells Creator Links about its bookings, and what it does for
+// How the hotel tells Siezto about its bookings, and what it does for
 // that, as the bookings step shows it.
 export type BookingsStep = { label: string | null } & (
   | { kind: "connected"; connectedTo: string; codesByHand: boolean }
   | { kind: "paste-key"; instructions: string; fields: { name: string; label: string }[]; codesByHand: boolean }
   | { kind: "approve" }
-  // Creator Links connects to this booking system, but this server has no settings for it yet.
+  // Siezto connects to this booking system, but this server has no settings for it yet.
   | { kind: "not-ready" }
   | { kind: "email-copies"; address: string | null; copyTo: string | null; firstEmailAt: Date | null }
   | { kind: "by-hand"; bookingPage: string; fillsInCode: boolean }

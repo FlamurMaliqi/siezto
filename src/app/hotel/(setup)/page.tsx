@@ -30,7 +30,7 @@ export default async function SetupPage({
 
   return (
     <main>
-      <h1>Set up Creator Links</h1>
+      <h1>Set up Siezto</h1>
       {done ? (
         <p className="done">That&apos;s it: you&apos;re set up. You can change any step here at any time.</p>
       ) : (

@@ -132,7 +132,7 @@ export default async function HotelPage({
   const canEverConnect = connects(hotel.bookingSystem);
   const connector = connectorFor(hotel.bookingSystem);
   const keyForm = connector && connectsWithKey(connector) ? connector.key : null;
-  // Some booking systems can't take codes from Creator Links: the hotel makes them there by hand.
+  // Some booking systems can't take codes from Siezto: the hotel makes them there by hand.
   const codesByHand = connector !== null && !makesCodes(connector);
   const connected = hotelConnection !== null && hotelConnection.disconnectedAt === null;
   const codesToSend = connected && !codesByHand && links.some((link) => link.code && !link.codeSent);
@@ -185,7 +185,7 @@ export default async function HotelPage({
             Connected to {hotelConnection.externalHotelName} since {formatTime(hotelConnection.connectedAt)}.{" "}
             {codesByHand
               ? `${systemLabel} reports the bookings that use this hotel's codes.`
-              : `Creator Links makes this hotel's codes in ${systemLabel}, and ${systemLabel} reports the bookings that use them.`}
+              : `Siezto makes this hotel's codes in ${systemLabel}, and ${systemLabel} reports the bookings that use them.`}
           </p>
           <p className="note">Bookings are in up to {formatTime(hotelConnection.caughtUpAt)}.</p>
           <div className="buttons">
@@ -206,8 +206,8 @@ export default async function HotelPage({
                 : `Disconnected on ${formatTime(hotelConnection.disconnectedAt)}, so its codes stopped working in ${systemLabel}. `
               : ""}
             {codesByHand
-              ? `Connect once, and Creator Links hears about the bookings by itself.`
-              : `Connect once, and Creator Links makes the codes in ${systemLabel} and hears about the bookings by itself.`}
+              ? `Connect once, and Siezto hears about the bookings by itself.`
+              : `Connect once, and Siezto makes the codes in ${systemLabel} and hears about the bookings by itself.`}
           </p>
           {keyForm ? (
             <form action={connectWithKeyAction.bind(null, hotel.id)} className="form">
@@ -237,7 +237,7 @@ export default async function HotelPage({
             <>
               <p className="note">
                 Many booking systems, like SiteMinder and Cloudbeds, can copy each booking email to another address.
-                Turn this on to give the hotel its own address: Creator Links then reads each copied email and records
+                Turn this on to give the hotel its own address: Siezto then reads each copied email and records
                 the bookings that used a creator&apos;s code.
               </p>
               <form action={turnOnEmailCopiesAction.bind(null, hotel.id)}>
@@ -501,14 +501,14 @@ export default async function HotelPage({
       {codesByHand ? (
         <p className="note">
           Make each code in {systemLabel} by hand, with {hotel.discountPercent}% off, spelled exactly as below.{" "}
-          {systemLabel} doesn&apos;t take codes from Creator Links. When a code is replaced, turn the old one off there.
+          {systemLabel} doesn&apos;t take codes from Siezto. When a code is replaced, turn the old one off there.
         </p>
       ) : (
         !connected && (
           <p className="note">
             {canEverConnect
               ? `Until the hotel is connected, also make each code on the hotel's Promos page in ${systemLabel}, with ${hotel.discountPercent}% off.`
-              : `Also make each code in the hotel's booking system, with ${hotel.discountPercent}% off. Creator Links can't connect to it, so it doesn't make them there.`}
+              : `Also make each code in the hotel's booking system, with ${hotel.discountPercent}% off. Siezto can't connect to it, so it doesn't make them there.`}
           </p>
         )
       )}

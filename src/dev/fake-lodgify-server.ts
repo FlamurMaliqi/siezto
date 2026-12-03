@@ -2,8 +2,8 @@ import { createServer } from "node:http";
 import { createFakeLodgify } from "./fake-lodgify";
 
 // Runs the pretend Lodgify on a laptop: `npm run fake-lodgify`, next to
-// `npm run dev`. .env.development already points Creator Links at it. The
-// webhooks go to the address Creator Links subscribed when the hotel pasted
+// `npm run dev`. .env.development already points Siezto at it. The
+// webhooks go to the address Siezto subscribed when the hotel pasted
 // the key.
 const port = Number(process.env.PORT ?? 4200);
 const baseUrl = `http://localhost:${port}`;

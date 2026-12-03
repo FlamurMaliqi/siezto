@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ syst
   const back = `/admin/hotels/${connectRequest.hotelId}`;
   const code = query.get("code");
   const label = bookingSystems[system].label;
-  if (!code) redirect(withError(back, `The hotel didn't approve Creator Links in ${label}.`));
+  if (!code) redirect(withError(back, `The hotel didn't approve Siezto in ${label}.`));
 
   let problem: string | null = null;
   try {

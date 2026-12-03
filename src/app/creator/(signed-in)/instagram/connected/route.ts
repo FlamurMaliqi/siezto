@@ -5,14 +5,14 @@ import { finishInstagramConnect } from "@/server/instagram";
 import { publicBaseUrl } from "@/server/public-url";
 import { creatorFromRequest, seeOther } from "../../../session";
 
-// Where Instagram sends the creator back after they approved Creator Links,
+// Where Instagram sends the creator back after they approved Siezto,
 // or cancelled. It's a link from Instagram, not a form: the state in it
 // proves it's the answer to this creator's own "Connect Instagram".
 export async function GET(request: NextRequest) {
   const signedIn = await creatorFromRequest(request);
   if (!signedIn) return seeOther("/creator/sign-in");
   const instagram = instagramFromEnv();
-  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Creator Links yet.");
+  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Siezto yet.");
   const params = request.nextUrl.searchParams;
   if (params.get("error")) {
     return seeOther("/creator/instagram", "Instagram wasn't connected: you didn't allow it. Try again whenever you like.");

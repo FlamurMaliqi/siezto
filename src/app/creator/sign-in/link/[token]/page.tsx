@@ -13,7 +13,7 @@ export default async function SignInLinkPage({ params }: { params: Promise<{ tok
   return (
     <main>
       <header className="creator-header">
-        <strong>Creator Links</strong>
+        <strong>Siezto</strong>
       </header>
       {found ? (
         <>

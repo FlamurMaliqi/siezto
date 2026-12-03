@@ -39,7 +39,7 @@ export function proxy(request: NextRequest) {
   if (hasPassword(request.headers.get("authorization"), password)) return NextResponse.next();
   return new NextResponse("Sign in to open the admin.", {
     status: 401,
-    headers: { "www-authenticate": 'Basic realm="Creator Links admin", charset="UTF-8"' },
+    headers: { "www-authenticate": 'Basic realm="Siezto admin", charset="UTF-8"' },
   });
 }
 

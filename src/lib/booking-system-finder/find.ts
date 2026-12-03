@@ -35,7 +35,7 @@ export type Finding = {
   // null when the address has no place for one and the guest types it in.
   bookingPageWithCode: string | null;
   confidence: Confidence;
-  // How Creator Links hears about bookings from this system today, and
+  // How Siezto hears about bookings from this system today, and
   // whether its app takes over once the system approves it.
   connects: Connection;
   later: "app" | null;
@@ -47,7 +47,7 @@ export type Finding = {
   problem: string | null;
 };
 
-export const userAgent = "CreatorLinksBookingFinder/1.0 (looks up one hotel's booking page when the hotel asks)";
+export const userAgent = "SieztoBookingFinder/1.0 (looks up one hotel's booking page when the hotel asks)";
 
 const limits = {
   // Requests for one website in total, redirects included.

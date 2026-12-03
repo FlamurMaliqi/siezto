@@ -3,7 +3,7 @@ import { createPostmarkMailbox } from "@/lib/email-copies/postmark";
 
 // A pretend Postmark inbound server, following Postmark's docs (sources in
 // docs/booking-email-copies.md): it receives emails, builds the JSON Postmark
-// posts to the webhook, and answers the two messages API calls Creator Links
+// posts to the webhook, and answers the two messages API calls Siezto
 // uses. Tests call `handle` directly.
 
 // Only for this fake, never for a real Postmark.
@@ -86,7 +86,7 @@ export function createFakePostmark(options: { now?: () => number } = {}) {
 
     // What Postmark posts to the webhook address https://postmark:PASSWORD@<site>/webhooks/email.
     webhookRequest(message: FakeInboundMessage, password = fakePostmarkServer.webhookPassword) {
-      return new Request("https://creator-links.test/webhooks/email", {
+      return new Request("https://siezto.test/webhooks/email", {
         method: "POST",
         headers: {
           "content-type": "application/json",

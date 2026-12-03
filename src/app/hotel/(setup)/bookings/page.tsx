@@ -62,7 +62,7 @@ export default async function BookingsStep({
       {step.kind === "approve" && (
         <>
           <p>
-            Click Connect, then approve Creator Links in {system}. You come back here after, and bookings made with a
+            Click Connect, then approve Siezto in {system}. You come back here after, and bookings made with a
             creator&apos;s code then come in by themselves.
           </p>
           <form method="post" action="/hotel/bookings/connect">

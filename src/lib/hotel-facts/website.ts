@@ -25,7 +25,7 @@ export type WebsiteText = {
   problem: string | null;
 };
 
-export const factsUserAgent = "CreatorLinksFactSheet/1.0 (reads one hotel's own website for its fact sheet, about once a month)";
+export const factsUserAgent = "SieztoFactSheet/1.0 (reads one hotel's own website for its fact sheet, about once a month)";
 
 export const readingLimits = {
   // Pages besides the home page.

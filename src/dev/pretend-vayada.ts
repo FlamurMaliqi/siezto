@@ -18,7 +18,7 @@ export function pretendVayada(takeIn: (event: BookingSystemEvent) => Promise<voi
   };
   const fake = createFakeVayada({
     baseUrl: "https://alpina.vayada.test",
-    webhookUrl: "https://creator-links.test/webhooks/vayada",
+    webhookUrl: "https://siezto.test/webhooks/vayada",
     pageSize: 2,
     now,
     deliver: async (request) => {

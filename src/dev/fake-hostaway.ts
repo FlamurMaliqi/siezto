@@ -3,14 +3,14 @@ import { randomBytes } from "node:crypto";
 // A pretend Hostaway for the tests, with the parts of its API that Creator
 // Links uses (docs/research/hostaway.md). It keeps one account in memory:
 // coupons the owner made by hand, bookings guests made with them, and the
-// webhooks Creator Links set up. Guests book and cancel through `book` and
+// webhooks Siezto set up. Guests book and cancel through `book` and
 // `cancel`, which send the webhooks. Hostaway's docs don't show a webhook's
 // body; this one sends the reservation in `data` and its id in `objectId`.
 
 export const fakeHostawayAccount = { accountId: "48213", apiKey: "fake-hostaway-api-key" };
 
 export type FakeHostawayOptions = {
-  // Sends one webhook. Tests hand it straight to Creator Links.
+  // Sends one webhook. Tests hand it straight to Siezto.
   deliver: (request: Request) => Promise<Response>;
   now?: () => number;
   // Items per page of a list.

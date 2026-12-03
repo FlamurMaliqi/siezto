@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   const signedIn = await creatorFromRequest(request);
   if (!signedIn) return seeOther("/creator/sign-in");
   const instagram = instagramFromEnv();
-  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Creator Links yet.");
+  if (!instagram) return seeOther("/creator/instagram", "Instagram isn't set up on Siezto yet.");
   const url = await startInstagramConnect(signedIn.db, instagram, {
     creatorId: signedIn.creator.id,
     redirectUri: `${await publicBaseUrl()}/creator/instagram/connected`,

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 // The creator's own pages: signing in, their hotels and links, Instagram and
 // the questions their followers ask.
 export const metadata: Metadata = {
-  title: "Creator Links for creators",
+  title: "Siezto for creators",
   referrer: "no-referrer",
 };
 

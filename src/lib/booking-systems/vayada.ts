@@ -10,14 +10,14 @@ import {
   type Session,
 } from "./connector";
 
-// Everything Creator Links knows about Vayada. What Vayada accepts and sends
+// Everything Siezto knows about Vayada. What Vayada accepts and sends
 // is in docs/vayada-contract.md.
 
 export type VayadaSettings = {
   // Vayada's API and admin addresses, like https://api.vayada.com.
   apiUrl: string;
   adminUrl: string;
-  // Creator Links' partner app at Vayada.
+  // Siezto's partner app at Vayada.
   clientId: string;
   clientSecret: string;
   webhookSecret: string;
@@ -126,7 +126,7 @@ export function createVayadaConnector(settings: VayadaSettings): ApprovalConnect
     }
   }
 
-  // The token and revoke calls, made as Creator Links' partner app.
+  // The token and revoke calls, made as Siezto's partner app.
   function oauth(call: "token" | "revoke", form: Record<string, string>): Promise<Response> {
     return request(`/partner/oauth/${call}`, {
       method: "POST",
@@ -293,12 +293,12 @@ export function createVayadaConnector(settings: VayadaSettings): ApprovalConnect
 
 function read<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new BookingSystemError("Vayada sent an answer Creator Links doesn't understand.");
+  if (!result.success) throw new BookingSystemError("Vayada sent an answer Siezto doesn't understand.");
   return result.data;
 }
 
 function refused(): BookingSystemError {
-  return new BookingSystemError("Vayada refused Creator Links for this hotel. Connect it again.");
+  return new BookingSystemError("Vayada refused Siezto for this hotel. Connect it again.");
 }
 
 // Turns a refusal from Vayada into a message for the admin.

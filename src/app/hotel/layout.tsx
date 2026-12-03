@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-// The hotel's own pages: signing in, and setting up Creator Links.
+// The hotel's own pages: signing in, and setting up Siezto.
 export const metadata: Metadata = {
-  title: "Creator Links for hotels",
+  title: "Siezto for hotels",
   referrer: "no-referrer",
 };
 

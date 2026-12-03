@@ -2,10 +2,10 @@ import { desc } from "drizzle-orm";
 import type { Db } from "@/db";
 import { outboxEmails } from "@/db/schema";
 
-// An email from Creator Links, as plain text.
+// An email from Siezto, as plain text.
 export type Email = { to: string; subject: string; text: string };
 
-// What sends Creator Links' emails. Everything else only calls send(), so a
+// What sends Siezto's emails. Everything else only calls send(), so a
 // real email service can take over without changing the rest.
 export type Mailer = {
   send(email: Email): Promise<void>;

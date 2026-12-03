@@ -2,14 +2,14 @@
 // recognise it. The sources for every pattern are in
 // docs/research/booking-system-finder.md; change both together.
 
-// How Creator Links hears about a hotel's bookings, as on the sales page
+// How Siezto hears about a hotel's bookings, as on the sales page
 // docs/research/booking-system-outreach.html.
 export type Connection = "email-copies" | "pasted-key" | "own-connection" | "google-tag" | "app" | "by-hand";
 
 export const connectionLabels: Record<Connection, string> = {
   "email-copies": "Email copies: the hotel adds our email address once.",
   "pasted-key": "Pasted key: the hotel pastes an API key.",
-  "own-connection": "Our own connection: the hotel approves Creator Links once.",
+  "own-connection": "Our own connection: the hotel approves Siezto once.",
   "google-tag": "Google tag: the hotel installs our tag through \"Sign in with Google\".",
   app: "App connection: the booking system has to approve our app first. Until then, the hotel sends us its creator bookings by hand.",
   "by-hand": "Ask whether the system can send booking email copies. If not, the hotel sends us its creator bookings by hand.",

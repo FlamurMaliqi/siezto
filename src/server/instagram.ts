@@ -115,7 +115,7 @@ export async function finishInstagramConnect(
 // Forgets the token and turns the assistant off. Where Meta allows it
 // (Unified Login), it first stops the account's webhooks; if that fails,
 // the creator is disconnected all the same. Meta keeps the approval until
-// the creator removes Creator Links in Meta's settings.
+// the creator removes Siezto in Meta's settings.
 export async function disconnectInstagram(db: Db, creatorId: string, instagram: Instagram | null = null, now = new Date()) {
   const account = await getInstagramAccount(db, creatorId);
   if (instagram?.unsubscribe && isConnected(account)) {
@@ -136,7 +136,7 @@ export async function setAssistantOn(db: Db, creatorId: string, on: boolean) {
 // A long-lived token lasts 60 days, and Instagram refreshes it once it's a
 // day old. `npm run daily` refreshes each one with less than this left.
 // Tokens that never run out (Unified Login's) are never due. One that runs
-// out where Creator Links can't renew it gets a note asking the creator to
+// out where Siezto can't renew it gets a note asking the creator to
 // connect again.
 export const refreshWithinDays = 30;
 
@@ -374,7 +374,7 @@ export async function deleteOldTexts(db: Db, now = new Date()) {
 // one the sign-in answered with, or the account's own. Either matches.
 const namedBy = (userId: string) => or(eq(instagramAccounts.appUserId, userId), eq(instagramAccounts.instagramId, userId));
 
-// The creator removed Creator Links in Instagram's settings: Meta's
+// The creator removed Siezto in Instagram's settings: Meta's
 // deauthorize callback. The token stops working, so it's forgotten.
 export async function instagramRemoved(db: Db, userId: string, now = new Date()) {
   await db

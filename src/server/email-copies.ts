@@ -16,7 +16,7 @@ import { InputError, isUuid } from "./errors";
 import { getHotel } from "./hotels";
 import { listCodesForHotel } from "./links";
 
-// Booking emails that hotels copy to Creator Links: each hotel's address,
+// Booking emails that hotels copy to Siezto: each hotel's address,
 // taking the emails in, and turning what the AI reads in them into bookings.
 // Only bookings with one of the hotel's creator codes count. Nothing here is
 // about one email service, booking system or AI: those sit behind Mailbox

@@ -26,10 +26,10 @@ const hotelSignIn = signInFor({
   },
   inviteEmail: (email) => ({
     to: email.to,
-    subject: `Set up Creator Links for ${email.name}`,
+    subject: `Set up Siezto for ${email.name}`,
     text: [
       "Hello,",
-      `You're invited to set up Creator Links for ${email.name}. It takes about 10 minutes.`,
+      `You're invited to set up Siezto for ${email.name}. It takes about 10 minutes.`,
       `Open this link to start:\n${email.linkUrl}`,
       `Or go to ${email.codeUrl} and type this code: ${email.code}`,
       `${email.lasts} After that, ask for a new one at ${email.signInUrl}.`,
@@ -37,10 +37,10 @@ const hotelSignIn = signInFor({
   }),
   signInEmail: (email) => ({
     to: email.to,
-    subject: "Sign in to Creator Links",
+    subject: "Sign in to Siezto",
     text: [
       "Hello,",
-      `Open this link to sign in to Creator Links for ${email.name}:\n${email.linkUrl}`,
+      `Open this link to sign in to Siezto for ${email.name}:\n${email.linkUrl}`,
       `Reading this on another device? Type this code where you asked to sign in: ${email.code}`,
       `${email.lasts} If you didn't ask to sign in, you can ignore this email.`,
     ].join("\n\n"),

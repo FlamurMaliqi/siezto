@@ -1,18 +1,18 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 // A pretend Lodgify that follows its documentation (docs/research/lodgify.md),
-// to build and test Creator Links without a Lodgify account. It keeps one
+// to build and test Siezto without a Lodgify account. It keeps one
 // owner's account in memory: one rental, the promotion codes the owner made
-// by hand, the bookings, and the webhooks Creator Links subscribed. Its own
+// by hand, the bookings, and the webhooks Siezto subscribed. Its own
 // page (/) books like a guest, makes codes like the owner, and cancels or
-// changes bookings, which sends Creator Links the webhooks.
+// changes bookings, which sends Siezto the webhooks.
 // `npm run fake-lodgify` runs it on a laptop; tests call `handle` directly.
 
 // The owner's pretend API key. Only for this fake, never for a real Lodgify.
 export const fakeLodgifyKey = "fake-lodgify-key";
 
 export type FakeLodgifyOptions = {
-  // Sends one webhook. The server uses fetch; tests hand it straight to Creator Links.
+  // Sends one webhook. The server uses fetch; tests hand it straight to Siezto.
   deliver: (request: Request) => Promise<Response>;
   now?: () => number;
 };
@@ -307,9 +307,9 @@ export function createFakeLodgify(options: FakeLodgifyOptions) {
       .map((s) => `<li>${escape(s.event)}: ${escape(s.result)}</li>`)
       .join("");
     return page(`
-      <p>API key to paste into Creator Links: <code>${escape(state.apiKey)}</code>
+      <p>API key to paste into Siezto: <code>${escape(state.apiKey)}</code>
         <form method="post" action="/replace-key"><button>Replace the key</button></form></p>
-      <p>Creator Links has ${state.webhooks.length} webhooks here.</p>
+      <p>Siezto has ${state.webhooks.length} webhooks here.</p>
       <h2>Promotion codes (made by hand)</h2>
       <ul>${promotionRows}</ul>
       <form method="post" action="/promotions">

@@ -39,7 +39,7 @@ export async function receiveWebhook(
   return text("EVENT_RECEIVED", 200);
 }
 
-// Meta's deauthorize callback: the creator removed Creator Links in
+// Meta's deauthorize callback: the creator removed Siezto in
 // Instagram's settings.
 export async function receiveDeauthorize(db: Db, request: Request, instagram: Instagram): Promise<Response> {
   const signed = await signedRequest(request, instagram);
