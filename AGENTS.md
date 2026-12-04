@@ -1,6 +1,6 @@
 # Siezto
 
-Siezto was called Creator Links until 2026-12-03. The Linear workspace, the GitHub repo and the folders still use the old name.
+Siezto was called Creator Links until 2026-12-03. The folders, the Superset project and the Linear address (linear.app/creator-links) still use the old name.
 
 Affiliate links and codes so creators earn commission on hotel bookings made directly on the hotel's own website. Read [docs/strategy.md](docs/strategy.md) first: it holds every decision made so far. Then read [docs/planning-notes-2026-10-30.md](docs/planning-notes-2026-10-30.md): where the last planning chat stopped.
 
@@ -14,7 +14,7 @@ Affiliate links and codes so creators earn commission on hotel bookings made dir
 
 ## Linear
 
-Workspace "Creator Links" (linear.app/creator-links), team key `CRE`, MCP server `linear_creatorlinks`. Never file this project's work in the Vayada workspace. The one exception: Vayada's own part of the connection (step 2) is a small project in Vayada's Linear, which Flamur decided on 2026-10-31: [Creator Links partner connection](https://linear.app/vayadacom/project/creator-links-partner-connection-db4407a5d1f8), VAY-2436 to VAY-2441. This project's sessions only see Creator Links' Linear, so after Flamur's yes, changes there go through an agent started in a Vayada workspace (`superset agents create`).
+Workspace "Siezto" (linear.app/creator-links: the address keeps the old name), team key `CRE`, MCP server `linear_creatorlinks`. Never file this project's work in the Vayada workspace. The one exception: Vayada's own part of the connection (step 2) is a small project in Vayada's Linear, which Flamur decided on 2026-10-31: [Creator Links partner connection](https://linear.app/vayadacom/project/creator-links-partner-connection-db4407a5d1f8), VAY-2436 to VAY-2441. This project's sessions only see Siezto's Linear, so after Flamur's yes, changes there go through an agent started in a Vayada workspace (`superset agents create`).
 
 - The project "First hotels" holds the plan (its overview is the text of docs/strategy.md) and the tasks CRE-5 to CRE-17.
 - [docs/vayada-connection-plan.md](docs/vayada-connection-plan.md) (also a Linear project document) is the build plan. Step 1, Siezto itself, is built (CRE-18), and so are Siezto's side of step 2 (CRE-19) and step 3, billing by hand (CRE-20). [docs/vayada-contract.md](docs/vayada-contract.md) says exactly what Vayada accepts and sends for step 2. Flamur gave the go for Vayada's side of step 2 on 2026-11-19 (handed to the Vayada coordinator workspace), and for the email copies (CRE-10) and pasted keys (CRE-24 to CRE-26), each in its own Superset workspace. The same night the perk page (CRE-5, behind a per-hotel setting), the monthly check (CRE-23) and hotel setup (CRE-9) got the go too, and CRE-12 was canceled. All of these except Vayada's side were built and then combined on the branch `flamurmaliqi2811/combine-finished-work` on 2026-11-20, tested on pretend systems only, and put into main the same day; part 2 of hotel setup, the hotel's own pages with sign-in, followed on 2026-11-21. The Instagram bot (CRE-22, [docs/instagram-bot-plan.md](docs/instagram-bot-plan.md)) got the go on 2026-11-30, was built in two workspaces on a pretend Instagram, and went into main on 2026-12-01; a real test needs a Meta app first. Flamur said yes to a Unified Login version too (2026-12-01), so it works with either kind of Meta app. Step 4 waits for Flamur's go. CRE-6, CRE-7, CRE-8 and CRE-17 are Flamur's own decisions and tasks.
@@ -41,7 +41,7 @@ Next.js 16 (App Router) and TypeScript, with Postgres through Drizzle. `npm run 
 - `src/dev/` holds the pretend Vayada, Lodgify, Guesty, Hostaway, Postmark, Instagram and AI that the tests use; `npm run fake-vayada`, `npm run fake-lodgify` and `npm run fake-instagram` run the pretend Vayada, Lodgify and Instagram on a laptop. `npm run catch-up` fetches missed booking updates for every connected hotel; it needs DATABASE_URL.
 - To change the schema, edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new file in `drizzle/`.
 - `npm test` runs the tests.
-- The code is on GitHub, in the private repo [FlamurMaliqi/creator-links](https://github.com/FlamurMaliqi/creator-links).
+- The code is on GitHub, in the private repo [FlamurMaliqi/siezto](https://github.com/FlamurMaliqi/siezto), called creator-links until 2026-12-04 (GitHub forwards the old address).
 
 ## Rules
 

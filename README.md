@@ -1,13 +1,13 @@
 # Siezto
 
-Siezto was called Creator Links until 2026-12-03. The Linear workspace, the GitHub repo and the folders still use the old name.
+Siezto was called Creator Links until 2026-12-03. The folders, the Superset project and the Linear address (linear.app/creator-links) still use the old name.
 
 Affiliate links and codes so creators and influencers earn commission on hotel bookings made directly on the hotel's own website. The hotel sets it up in about 10 minutes and keeps its own systems.
 
 - Strategy and decisions: [docs/strategy.md](docs/strategy.md)
 - Build plan: [docs/vayada-connection-plan.md](docs/vayada-connection-plan.md)
 - Research: [docs/research/](docs/research/), also published as Superset pages
-- Tasks: the "Creator Links" Linear workspace (tickets `CRE-…`)
+- Tasks: the "Siezto" Linear workspace (tickets `CRE-…`)
 - Agent guide: [AGENTS.md](AGENTS.md)
 
 ## What's built
