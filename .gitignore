@@ -12,3 +12,6 @@ __pycache__/
 .data/
 next-env.d.ts
 *.tsbuildinfo
+
+# Website (Cloudflare)
+site/.wrangler/
