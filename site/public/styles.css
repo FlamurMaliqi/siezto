@@ -1,5 +1,6 @@
 /* Siezto's website. Plain CSS, no build step.
-   Shapes: buttons are pills, photos and panels are square, the phone is a device. */
+   Shapes: buttons are pills, photos and panels are square, and the drawn app screens
+   (the phone and the monthly bill) have round corners. */
 
 @font-face {
   font-family: "Cormorant Garamond";
@@ -39,6 +40,10 @@
   --sun-light: #f0a868;
   --on-sun: #17221d;
   --sand: #f6c48e;
+  --card: #fbfcf9;
+  --card-shadow: 0 34px 70px -34px rgba(23, 34, 29, 0.45);
+  --ok-bg: rgba(47, 107, 79, 0.13);
+  --ok-ink: #2c6a4d;
   --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --wrap: 1240px;
@@ -55,6 +60,10 @@
     --line: rgba(232, 236, 226, 0.14);
     --accent-text: #eb9a55;
     --forest: #172b22;
+    --card: #1a2921;
+    --card-shadow: 0 34px 70px -34px rgba(0, 0, 0, 0.8);
+    --ok-bg: rgba(143, 209, 176, 0.14);
+    --ok-ink: #8fd1b0;
   }
 }
 :root[data-theme="dark"] {
@@ -65,6 +74,10 @@
   --line: rgba(232, 236, 226, 0.14);
   --accent-text: #eb9a55;
   --forest: #172b22;
+  --card: #1a2921;
+  --card-shadow: 0 34px 70px -34px rgba(0, 0, 0, 0.8);
+  --ok-bg: rgba(143, 209, 176, 0.14);
+  --ok-ink: #8fd1b0;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -85,6 +98,7 @@ a { color: inherit; }
 h1, h2, h3, p, figure, ol, ul { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+section[id] { scroll-margin-top: 68px; }
 
 .wrap {
   width: 100%;
@@ -150,6 +164,17 @@ ol, ul { padding: 0; list-style: none; }
 .nav__links a { text-decoration: none; text-underline-offset: 6px; }
 .nav__links a:hover { text-decoration: underline; }
 @media (min-width: 860px) { .nav__links { display: flex; } }
+.has-sticky-nav .nav { position: fixed; transition: background-color 0.3s, color 0.3s, box-shadow 0.3s; }
+.has-sticky-nav .nav__row { transition: height 0.3s; }
+.nav--solid {
+  background: color-mix(in srgb, var(--paper) 90%, transparent); color: var(--ink);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 var(--line);
+}
+.nav--solid .nav__row { height: 64px; }
+.nav--solid .wordmark { font-size: 1.75rem; }
+.nav--solid .btn--glass { background: var(--sun); color: var(--on-sun); border-color: transparent; }
+.nav--solid .btn--glass:hover { background: var(--sun-hover); }
 
 /* Hero */
 .hero {
@@ -184,6 +209,20 @@ ol, ul { padding: 0; list-style: none; }
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); color: rgba(255, 255, 255, 0.9);
 }
 .hero__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; margin-top: 36px; }
+
+/* Booking systems, under the hero */
+.systems { border-bottom: 1px solid var(--line); }
+.systems__row { display: grid; gap: 14px; padding-block: 30px; }
+.systems__lead { max-width: 34ch; font-size: 0.875rem; color: var(--muted); }
+.systems__list {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px;
+  font-family: var(--serif); font-size: 1.65rem; font-weight: 500; line-height: 1.25;
+}
+.systems__any { font-size: 1.25rem; font-style: italic; color: var(--muted); }
+@media (min-width: 900px) {
+  .systems__row { grid-template-columns: auto 1fr; align-items: center; gap: 48px; }
+  .systems__list { justify-content: flex-end; gap: 4px 40px; }
+}
 
 /* The idea */
 .intro { padding-block: var(--section); }
@@ -269,24 +308,79 @@ ol, ul { padding: 0; list-style: none; }
 .dm__card-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; line-height: 1.1; }
 .dm__card-url { color: #56625b; font-size: 0.75rem; }
 
-/* Why hotels say yes */
-.benefits { padding-block: var(--section); }
-.benefits__grid { display: grid; gap: 56px; }
-.benefits__media img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-.points { margin-top: 44px; border-top: 1px solid var(--line); }
-.point { display: grid; gap: 8px; padding: 28px 0; border-bottom: 1px solid var(--line); }
-.point h3 { font-family: var(--serif); font-weight: 500; font-size: 1.85rem; line-height: 1.1; }
-.point p { color: var(--muted); }
-@media (min-width: 640px) {
-  .point { grid-template-columns: minmax(170px, 0.85fr) 1.15fr; gap: 32px; }
+/* What the hotel sees: the monthly bill */
+.yours { padding-block: var(--section); }
+.yours__grid { display: grid; gap: 56px; }
+.yours__media { position: relative; padding-bottom: 84px; }
+.yours__media img { width: 80%; aspect-ratio: 4 / 5; object-fit: cover; }
+.bill {
+  position: absolute; right: 0; bottom: 0; width: min(90%, 400px);
+  padding: 20px 20px 18px; border-radius: 20px;
+  background: var(--card); color: var(--ink); box-shadow: var(--card-shadow);
+  font-size: 0.875rem; line-height: 1.35;
 }
+.bill__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--line); font-weight: 500;
+}
+.bill__tag {
+  padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.bill__rows li {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.bill__who { display: grid; gap: 2px; }
+.bill__who small { font-size: 0.75rem; color: var(--muted); }
+.bill__state { padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-ink); font-size: 0.75rem; font-weight: 500; }
+.bill__amt { min-width: 3.2em; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.is-off .bill__state { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.is-off .bill__amt { color: var(--muted); }
+.bill__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; }
+.bill__total b { font-family: var(--serif); font-size: 2.1rem; font-weight: 600; line-height: 1; }
+.month { margin-top: 44px; border-top: 1px solid var(--line); }
+.month li { display: grid; grid-template-columns: 92px 1fr; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.month__day { font-family: var(--serif); font-size: 1.5rem; font-style: italic; line-height: 1.15; color: var(--accent-text); }
+.month h3 { margin-bottom: 6px; font-family: var(--serif); font-weight: 500; font-size: 1.85rem; line-height: 1.1; }
+.month p { color: var(--muted); }
 @media (min-width: 980px) {
-  .benefits__grid { grid-template-columns: 0.8fr 1.2fr; gap: clamp(56px, 7vw, 120px); align-items: start; }
-  .benefits__media { position: sticky; top: 40px; }
+  .yours__grid { grid-template-columns: 1fr 1fr; gap: clamp(56px, 7vw, 120px); align-items: center; }
+}
+
+/* Compared with booking sites */
+.compare { padding-block: var(--section); background: var(--paper-2); }
+.compare__head { max-width: 640px; }
+.compare__table { width: 100%; margin-top: 48px; border-collapse: collapse; }
+.compare__table th, .compare__table td {
+  padding: 22px 24px 22px 0; border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: top;
+}
+.compare__table thead th {
+  padding-bottom: 16px;
+  font-size: 0.75rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+}
+.compare__table thead th.is-us { color: var(--accent-text); }
+.compare__table tbody th { width: 30%; font-family: var(--serif); font-weight: 500; font-size: 1.6rem; line-height: 1.2; }
+.compare__table td { width: 35%; color: var(--muted); }
+.compare__table .is-us { padding-left: 24px; background: var(--paper); }
+.compare__table td.is-us { color: var(--ink); font-weight: 500; }
+@media (max-width: 699px) {
+  .compare__table, .compare__table tbody, .compare__table tr, .compare__table th, .compare__table td { display: block; width: auto; }
+  .compare__table thead { display: none; }
+  .compare__table tr { padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .compare__table th, .compare__table td, .compare__table .is-us { padding: 0; border: 0; background: none; }
+  .compare__table tbody th { width: auto; margin-bottom: 10px; }
+  .compare__table td, .compare__table td.is-us { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 5px 0; }
+  .compare__table td::before {
+    content: attr(data-label); padding-top: 3px;
+    font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  }
+  .compare__table td.is-us::before { color: var(--accent-text); }
 }
 
 /* For creators */
-.creators { padding-block: var(--section); background: var(--paper-2); }
+.creators { padding-block: var(--section); }
 .creators__grid { display: grid; gap: 56px; }
 .creators .body { margin-top: 24px; }
 .pull {
@@ -303,7 +397,7 @@ ol, ul { padding: 0; list-style: none; }
 }
 
 /* Questions */
-.faq { padding-block: var(--section); }
+.faq { padding-block: var(--section); background: var(--paper-2); }
 .faq__grid { display: grid; gap: 40px; }
 .faq__list { border-top: 1px solid var(--line); }
 .faq details { border-bottom: 1px solid var(--line); }

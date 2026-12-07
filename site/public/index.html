@@ -52,6 +52,19 @@
       </div>
     </section>
 
+    <section class="systems" aria-label="Booking systems Siezto works with">
+      <div class="wrap systems__row">
+        <p class="systems__lead">Set up in about 10 minutes, next to the booking system you already have</p>
+        <ul class="systems__list">
+          <li>Vayada</li>
+          <li>Lodgify</li>
+          <li>Guesty</li>
+          <li>Hostaway</li>
+          <li class="systems__any">and any other, by email</li>
+        </ul>
+      </div>
+    </section>
+
     <section class="intro" aria-labelledby="intro-title">
       <div class="wrap intro__grid">
         <div class="intro__copy reveal">
@@ -123,33 +136,89 @@
       </div>
     </section>
 
-    <section class="benefits" aria-labelledby="benefits-title">
-      <div class="wrap benefits__grid">
-        <figure class="benefits__media reveal">
+    <section class="yours" aria-labelledby="yours-title">
+      <div class="wrap yours__grid">
+        <figure class="yours__media reveal">
           <img src="/images/breakfast.webp" width="1000" height="1499" alt="Breakfast on a terrace above the sea: fruit, eggs, yoghurt and fresh orange juice" loading="lazy">
-        </figure>
-        <div class="benefits__copy">
-          <p class="label reveal">Why hotels say yes</p>
-          <h2 id="benefits-title" class="h2 reveal">Made for independent hotels</h2>
-          <div class="points">
-            <div class="point reveal">
-              <h3>Only pay for real stays</h3>
-              <p>The commission is on the room price of completed stays, and lower than booking sites charge. Breakfast and extras stay yours.</p>
-            </div>
-            <div class="point reveal">
-              <h3>Guests book with you</h3>
-              <p>Every booking happens on your own website, so the guest and the booking are yours.</p>
-            </div>
-            <div class="point reveal">
-              <h3>Set up in about 10 minutes</h3>
-              <p>Keep your booking system. Siezto connects to it, or reads your booking confirmation emails.</p>
-            </div>
-            <div class="point reveal">
-              <h3>We bring the creators</h3>
-              <p>No need to hunt for influencers. We find creators who fit your hotel and already send their followers booking links.</p>
+          <div class="bill" role="img" aria-label="An example of the list a hotel gets each month. Creator bookings in June: Maria K. stayed 3 nights, 96 euros. Jonas B. cancelled, nothing to pay. Ana R. stayed 4 nights, 120 euros. The bill on 8 July is 216 euros.">
+            <div aria-hidden="true">
+              <p class="bill__head"><span>Creator bookings, June</span><span class="bill__tag">Example</span></p>
+              <ul class="bill__rows">
+                <li><span class="bill__who"><b>Maria K.</b><small>3 nights · via lena.travels</small></span><span class="bill__state">Stayed</span><span class="bill__amt">€96</span></li>
+                <li class="is-off"><span class="bill__who"><b>Jonas B.</b><small>2 nights · via lena.travels</small></span><span class="bill__state">Cancelled</span><span class="bill__amt">€0</span></li>
+                <li><span class="bill__who"><b>Ana R.</b><small>4 nights · via tom.abroad</small></span><span class="bill__state">Stayed</span><span class="bill__amt">€120</span></li>
+              </ul>
+              <p class="bill__total"><span>Your bill on 8 July</span><b>€216</b></p>
             </div>
           </div>
+        </figure>
+        <div class="yours__copy">
+          <p class="label reveal">What you see</p>
+          <h2 id="yours-title" class="h2 reveal">One bill a month, only for guests who stayed</h2>
+          <ol class="month">
+            <li class="reveal">
+              <span class="month__day">1st</span>
+              <div>
+                <h3>Your list</h3>
+                <p>You get last month’s creator bookings by email: who booked, through which creator, and for how many nights.</p>
+              </div>
+            </li>
+            <li class="reveal">
+              <span class="month__day">1st–7th</span>
+              <div>
+                <h3>You check it</h3>
+                <p>Mark anyone who cancelled or didn’t show up. They cost nothing.</p>
+              </div>
+            </li>
+            <li class="reveal">
+              <span class="month__day">8th</span>
+              <div>
+                <h3>Your bill</h3>
+                <p>One bill, only for the guests who stayed.</p>
+              </div>
+            </li>
+          </ol>
         </div>
+      </div>
+    </section>
+
+    <section class="compare" aria-labelledby="compare-title">
+      <div class="wrap">
+        <div class="compare__head reveal">
+          <p class="label">Compared with booking sites</p>
+          <h2 id="compare-title" class="h2">The same guests, without the booking site</h2>
+        </div>
+        <table class="compare__table reveal" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell"></td>
+              <th scope="col" role="columnheader">Booking sites</th>
+              <th scope="col" role="columnheader" class="is-us">Siezto</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader">Where guests book</th>
+              <td role="cell" data-label="Booking sites">On the booking site</td>
+              <td role="cell" data-label="Siezto" class="is-us">On your own website</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">What it costs</th>
+              <td role="cell" data-label="Booking sites">Usually 15% or more</td>
+              <td role="cell" data-label="Siezto" class="is-us">Less, and only on the room price</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Whose guest</th>
+              <td role="cell" data-label="Booking sites">The booking site’s customer</td>
+              <td role="cell" data-label="Siezto" class="is-us">Yours, from the first click</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Who sends them</th>
+              <td role="cell" data-label="Booking sites">A list of search results</td>
+              <td role="cell" data-label="Siezto" class="is-us">A creator they already follow</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
