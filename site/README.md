@@ -4,7 +4,7 @@ The one-page website at siezto.com, for hotels first and creators second. Plain 
 
 - Preview on a laptop: `python3 -m http.server 4321 --directory site/public`, then open http://127.0.0.1:4321.
 - Put it online: from this folder, `npx wrangler@4.165.0 login` once, then `npx wrangler@4.165.0 deploy`. It runs on Cloudflare, where the domain is, and answers on siezto.com and www.siezto.com.
-- Emails to hello@siezto.com need Cloudflare's Email Routing, set up in the Cloudflare dashboard.
+- Emails to hello@siezto.com go through Cloudflare's Email Routing (on since 2026-12-07): one rule forwards hello@ to Flamur's Gmail. See it with `npx wrangler@4.165.0 email routing rules list siezto.com`.
 
 The page has no cookies, no analytics and no outside requests: fonts, icons and photos are all served from this folder.
 
