@@ -136,6 +136,14 @@ describe("booking updates", () => {
     ).toBeNull();
   });
 
+  it("refuses every update while it has no webhook secret", async () => {
+    const withoutSecret = createVayadaConnector({ ...settings, webhookSecret: undefined });
+    const event = { id: "e-1", type: "booking.cancelled", hotelId: "h-1", booking };
+
+    expect(await withoutSecret.readEvent(signed(event))).toBeNull();
+    expect(await withoutSecret.readEvent(signed(event, { secret: "" }))).toBeNull();
+  });
+
   it("doesn't take a booking it can't read", async () => {
     const event = { id: "e-1", type: "booking.confirmed", hotelId: "h-1", booking: { ...booking, totalAmount: 420 } };
 

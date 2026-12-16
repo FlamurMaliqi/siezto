@@ -20,7 +20,8 @@ export type VayadaSettings = {
   // Siezto's partner app at Vayada.
   clientId: string;
   clientSecret: string;
-  webhookSecret: string;
+  // Without it, connecting and codes still work, but every booking update is refused.
+  webhookSecret?: string;
   // Tests swap these for the pretend Vayada and a clock of their own.
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   now?: () => number;
@@ -37,7 +38,7 @@ export const vayada = {
   },
   connector(): Connector | null {
     const { VAYADA_API_URL, VAYADA_ADMIN_URL, VAYADA_CLIENT_ID, VAYADA_CLIENT_SECRET, VAYADA_WEBHOOK_SECRET } = process.env;
-    if (!VAYADA_API_URL || !VAYADA_ADMIN_URL || !VAYADA_CLIENT_ID || !VAYADA_CLIENT_SECRET || !VAYADA_WEBHOOK_SECRET) {
+    if (!VAYADA_API_URL || !VAYADA_ADMIN_URL || !VAYADA_CLIENT_ID || !VAYADA_CLIENT_SECRET) {
       return null;
     }
     return createVayadaConnector({
@@ -175,6 +176,7 @@ export function createVayadaConnector(settings: VayadaSettings): ApprovalConnect
 
   // Vayada signs each message: "t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">".
   function signedByVayada(header: string | null, body: string): boolean {
+    if (!settings.webhookSecret) return false;
     const fields = (header ?? "").split(",").map((field) => field.trim().split("="));
     const time = fields.find(([name]) => name === "t")?.[1] ?? "";
     if (!/^\d+$/.test(time) || Math.abs(now() / 1000 - Number(time)) > signatureMaxAgeSeconds) return false;
